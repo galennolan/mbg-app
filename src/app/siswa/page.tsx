@@ -134,27 +134,27 @@ export default function DataSiswaPage() {
         // fallback
       }
 
-      if (resolvedClasses.length === 0) {
-        resolvedClasses = (SEED_CLASSES as any[]).filter(
-          (c) => c.id_sekolah === activeSchoolId
-        ) as Kelas[];
-        if (resolvedClasses.length === 0) {
-          resolvedClasses = SEED_CLASSES as Kelas[];
-        }
-      }
       setKelasList(resolvedClasses);
+
+      if (resolvedClasses.length === 0) {
+        setStudents([]);
+        return;
+      }
 
       const classById = new Map(resolvedClasses.map((c) => [c.id, c]));
       const schoolClassIds = new Set(resolvedClasses.map((c) => c.id));
       const mergedMap = new Map<string, Siswa>();
 
-      // 1. Load from v1.2 `students` table
+      // Load directly from Supabase `students` table
       try {
-        const { data: v12Students } = await supabase
+        const { data: v12Students, error: stErr } = await supabase
           .from('students')
           .select('*')
           .in('id_kelas', Array.from(schoolClassIds))
           .order('nama_lengkap');
+        if (stErr) {
+          console.error('Supabase load students error:', stErr.message);
+        }
         if (v12Students && v12Students.length > 0) {
           for (const st of v12Students as any[]) {
             const cls = classById.get(st.id_kelas);
@@ -169,7 +169,7 @@ export default function DataSiswaPage() {
               kelas_id: st.id_kelas,
               no_hp: normPhone || st.no_hp,
               email: st.email || null,
-              jurusan: cls?.jurusan || st.jurusan || 'RPL',
+              jurusan: cls?.jurusan || st.jurusan || 'UMUM',
               alergi_makanan: st.alergi_makanan || null,
               is_perwakilan_kelas: !!st.is_perwakilan_kelas,
               lead_score: st.lead_score || 0,
@@ -181,76 +181,8 @@ export default function DataSiswaPage() {
             });
           }
         }
-      } catch {
-        // ignore
-      }
-
-      // 2. Merge from localStorage `mbg_imported_students`
-      if (typeof window !== 'undefined') {
-        try {
-          const rawLocal = localStorage.getItem('mbg_imported_students');
-          const localImported = rawLocal ? JSON.parse(rawLocal) : [];
-          for (const item of localImported) {
-            if (schoolClassIds.has(item.id_kelas) || !item.id_kelas) {
-              const cls = classById.get(item.id_kelas) || resolvedClasses[0];
-              const normPhone = normalizePhone628(item.no_hp || '');
-              const key = `${String(item.nama_lengkap).toLowerCase()}|${normPhone}`;
-              if (!mergedMap.has(key)) {
-                mergedMap.set(key, {
-                  id: item.nisn,
-                  nisn: item.nisn,
-                  nama: item.nama_lengkap,
-                  nama_lengkap: item.nama_lengkap,
-                  id_kelas: item.id_kelas || cls?.id,
-                  kelas_id: item.id_kelas || cls?.id,
-                  no_hp: normPhone,
-                  email: item.email || null,
-                  jurusan: item.jurusan || cls?.jurusan || 'RPL',
-                  alergi_makanan: item.alergi_makanan || null,
-                  is_perwakilan_kelas: !!item.is_perwakilan_kelas,
-                  lead_score: item.lead_score || 0,
-                  lead_status: item.lead_status || 'COLD',
-                  status_aktif: item.status_aktif !== false,
-                  dibuat_pada: '',
-                  diperbarui_pada: '',
-                  kelas: cls,
-                });
-              }
-            }
-          }
-        } catch {
-          // ignore
-        }
-      }
-
-      // 3. Fallback to SEED_STUDENTS for this school
-      for (const seed of SEED_STUDENTS) {
-        if (schoolClassIds.has(seed.id_kelas)) {
-          const cls = classById.get(seed.id_kelas) || resolvedClasses[0];
-          const phone = SEED_STUDENT_PHONES[seed.nisn] || `62812000${seed.nisn.slice(-5)}`;
-          const key = `${seed.nama_lengkap.toLowerCase()}|${phone}`;
-          if (!mergedMap.has(key)) {
-            mergedMap.set(key, {
-              id: seed.nisn,
-              nisn: seed.nisn,
-              nama: seed.nama_lengkap,
-              nama_lengkap: seed.nama_lengkap,
-              id_kelas: seed.id_kelas,
-              kelas_id: seed.id_kelas,
-              no_hp: phone,
-              email: null,
-              jurusan: seed.jurusan,
-              alergi_makanan: seed.alergi_makanan,
-              is_perwakilan_kelas: seed.is_perwakilan_kelas,
-              lead_score: 0,
-              lead_status: 'COLD',
-              status_aktif: true,
-              dibuat_pada: '',
-              diperbarui_pada: '',
-              kelas: cls,
-            });
-          }
-        }
+      } catch (err) {
+        console.error('Supabase load students exception:', err);
       }
 
       setStudents(Array.from(mergedMap.values()));
@@ -597,18 +529,6 @@ export default function DataSiswaPage() {
         badgeText="DATA INDUK SEKOLAH"
       >
         <div className="flex flex-wrap items-center gap-2.5">
-          {students.length === 0 && (
-            <Button
-              type="button"
-              variant="secondary"
-              size="sm"
-              onClick={handleSeedDemoData}
-              leftIcon={<Database className="w-4 h-4 text-amber-600" />}
-            >
-              Isi Data Contoh
-            </Button>
-          )}
-
           {canManageStudents && (
             <>
               <Button

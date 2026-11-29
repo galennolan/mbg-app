@@ -32,8 +32,8 @@ export default function KonfirmasiKelasPage() {
   const [loading, setLoading] = useState(true);
   const [session, setSession] = useState<OrganolepticTest | null>(null);
 
-  const [classList, setClassList] = useState<Kelas[]>(SEED_CLASSES as any);
-  const [selectedClassId, setSelectedClassId] = useState(SEED_CLASSES[0].id);
+  const [classList, setClassList] = useState<Kelas[]>([]);
+  const [selectedClassId, setSelectedClassId] = useState('');
   const [roster, setRoster] = useState<StudentRecord[]>([]);
   const [selectedNisns, setSelectedNisns] = useState<Set<string>>(new Set());
   const [searchRoster, setSearchRoster] = useState('');
@@ -50,26 +50,27 @@ export default function KonfirmasiKelasPage() {
       const sess = await getTodayOrganolepticSession(activeSchoolId);
       setSession(sess);
 
-      // Fetch dynamic classes for active school
-      try {
-        const fetchedClasses = await getClassesBySchool(activeSchoolId);
-        if (fetchedClasses && fetchedClasses.length > 0) {
-          setClassList(fetchedClasses);
-          if (!selectedClassId || !fetchedClasses.some((c) => c.id === selectedClassId)) {
-            setSelectedClassId(fetchedClasses[0].id);
-          }
-        }
-      } catch (err) {
-        console.warn('Fallback to seed classes:', err);
+      // Fetch real classes from Supabase for active school
+      const fetchedClasses = await getClassesBySchool(activeSchoolId);
+      setClassList(fetchedClasses);
+      const effectiveClassId =
+        selectedClassId && fetchedClasses.some((c) => c.id === selectedClassId)
+          ? selectedClassId
+          : fetchedClasses[0]?.id || '';
+      if (effectiveClassId !== selectedClassId) {
+        setSelectedClassId(effectiveClassId);
       }
 
-      if (selectedClassId) {
-        const list = await getClassRoster(selectedClassId);
+      if (effectiveClassId) {
+        const list = await getClassRoster(effectiveClassId);
         setRoster(list);
 
         // Default: Select all students who haven't received yet
         const available = list.filter((s) => !s.sudah_ambil).map((s) => s.nisn);
         setSelectedNisns(new Set(available));
+      } else {
+        setRoster([]);
+        setSelectedNisns(new Set());
       }
     } catch (e: any) {
       setFeedback({ type: 'error', message: e.message || 'Gagal memuat data' });
@@ -116,7 +117,7 @@ export default function KonfirmasiKelasPage() {
     setFeedback(null);
 
     const pin = session?.kode_pin_harian || '0000';
-    const currentCls = SEED_CLASSES.find((c) => c.id === selectedClassId);
+    const currentCls = classList.find((c) => c.id === selectedClassId);
     try {
       const res = await submitClassRepresentativeClaim({
         classId: selectedClassId,
@@ -160,9 +161,7 @@ export default function KonfirmasiKelasPage() {
 
   const hadirCount = selectedNisns.size;
   const absenCount = Math.max(0, roster.length - hadirCount);
-  const currentClass =
-    classList.find((c) => c.id === selectedClassId) ||
-    SEED_CLASSES.find((c) => c.id === selectedClassId);
+  const currentClass = classList.find((c) => c.id === selectedClassId);
 
   return (
     <div className="space-y-6 pb-16">

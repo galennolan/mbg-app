@@ -34,25 +34,6 @@ import type { DapodikStudentRow } from './dapodik-import';
 // LOCAL STORAGE RESILIENCE HELPERS (OFFLINE-FIRST PWA)
 // ============================================================
 
-function getLocalItem<T>(key: string, defaultValue: T): T {
-  if (typeof window === 'undefined') return defaultValue;
-  try {
-    const item = localStorage.getItem(key);
-    return item ? JSON.parse(item) : defaultValue;
-  } catch (e) {
-    return defaultValue;
-  }
-}
-
-function setLocalItem<T>(key: string, value: T): void {
-  if (typeof window === 'undefined') return;
-  try {
-    localStorage.setItem(key, JSON.stringify(value));
-  } catch (e) {
-    console.warn('LocalStorage save error:', e);
-  }
-}
-
 export function getActiveSchoolIdFromStorage(overrideSchoolId?: string): string {
   if (overrideSchoolId) return overrideSchoolId;
   if (typeof window !== 'undefined') {
@@ -84,27 +65,10 @@ export async function logActivity(
   penggunaId: string | null = null
 ) {
   const nowIso = new Date().toISOString();
-  const localEntry: RiwayatAktivitas = {
-    id:
-      typeof crypto !== 'undefined' && crypto.randomUUID
-        ? crypto.randomUUID()
-        : `audit-${Date.now()}`,
-    pengguna_id: penggunaId,
-    aktivitas,
-    tabel_terkait: tabelTerkait,
-    data_id: dataId,
-    data_sebelum: dataSebelum,
-    data_sesudah: dataSesudah,
-    waktu_aktivitas: nowIso,
-  };
-
-  const existingLocal = getLocalItem<RiwayatAktivitas[]>('mbg_audit_logs', []);
-  setLocalItem('mbg_audit_logs', [localEntry, ...existingLocal].slice(0, 100));
-
   try {
     const isUuid = (val: string | null) =>
       !!val && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(val);
-    await supabase.from('riwayat_aktivitas').insert({
+    const { error } = await supabase.from('riwayat_aktivitas').insert({
       aktivitas,
       tabel_terkait: tabelTerkait,
       data_id: isUuid(dataId) ? dataId : null,
@@ -113,13 +77,16 @@ export async function logActivity(
       pengguna_id: isUuid(penggunaId) ? penggunaId : null,
       waktu_aktivitas: nowIso,
     });
+    if (error) {
+      console.warn('Supabase audit log error:', error.message);
+    }
   } catch (err) {
-    console.warn('Audit log notice (offline/rls):', err);
+    console.warn('Supabase audit log exception:', err);
   }
 }
 
 // ============================================================
-// TAHAP 1: CORE MBG ARRIVAL & ORGANOLEPTIC TEST (DB + OFFLINE-FIRST)
+// TAHAP 1: CORE MBG ARRIVAL & ORGANOLEPTIC TEST (PURE SUPABASE)
 // ============================================================
 
 export async function getTodayOrganolepticSession(
@@ -128,46 +95,25 @@ export async function getTodayOrganolepticSession(
   const today = getJakartaDateString();
   const targetSchoolId = getActiveSchoolIdFromStorage(schoolId);
   try {
-    let query = supabase
+    const { data, error } = await supabase
       .from('organoleptic_tests')
       .select('*')
       .eq('tanggal', today)
       .eq('id_sekolah', targetSchoolId)
       .order('dibuat_pada', { ascending: false })
-      .limit(1);
+      .limit(1)
+      .maybeSingle();
 
-    const { data, error } = await query.maybeSingle();
-
-    if (data && !error) {
-      setLocalItem(`mbg_today_session_${today}_${targetSchoolId}`, data);
-      setLocalItem(`mbg_today_session_${today}`, data);
-      setLocalItem('mbg_active_session', data);
-      return data as OrganolepticTest;
+    if (error) {
+      console.error('Supabase getTodayOrganolepticSession error:', error.message);
+      return null;
     }
+
+    return (data as OrganolepticTest) || null;
   } catch (e) {
-    console.warn('Supabase query error for organoleptic session, using local store:', e);
+    console.error('Supabase getTodayOrganolepticSession exception:', e);
+    return null;
   }
-
-  // Fallback to local storage (Offline-First)
-  const localBySchool = getLocalItem<OrganolepticTest | null>(
-    `mbg_today_session_${today}_${targetSchoolId}`,
-    null
-  );
-  if (localBySchool) return localBySchool;
-
-  const localToday = getLocalItem<OrganolepticTest | null>(`mbg_today_session_${today}`, null);
-  if (localToday && (!schoolId || localToday.id_sekolah === targetSchoolId)) return localToday;
-
-  const localActive = getLocalItem<OrganolepticTest | null>('mbg_active_session', null);
-  if (
-    localActive &&
-    localActive.tanggal === today &&
-    (!schoolId || localActive.id_sekolah === targetSchoolId)
-  ) {
-    return localActive;
-  }
-
-  return null;
 }
 
 export async function triggerMBGArrivalSession(params: {
@@ -349,41 +295,10 @@ export async function triggerMBGArrivalSession(params: {
       }
       logActivity('trigger_mbg_arrival', 'organoleptic_tests', savedData.id, null, savedData, validGuruPiketId || userId);
     } else {
-      console.warn('Supabase DB notice (RLS/Auth policy): using offline-first local session.', saveError?.message);
+      throw new Error(saveError?.message || 'Gagal menyimpan sesi kedatangan MBG ke Supabase.');
     }
   } catch (err: any) {
-    console.warn('Supabase insert/update exception, using offline-first local session:', err.message);
-  }
-
-  // Always persist session locally so PWA and all pages can access it instantly
-  setLocalItem(`mbg_today_session_${today}_${finalSchoolId}`, sessionResult);
-  setLocalItem(`mbg_today_session_${today}`, sessionResult);
-  setLocalItem('mbg_active_session', sessionResult);
-
-  // Initialize local attendances for classes of this school
-  const schoolClasses = SEED_CLASSES.filter((c) => c.id_sekolah === finalSchoolId);
-  const targetClassesForInit = schoolClasses.length > 0 ? schoolClasses : SEED_CLASSES;
-  const existingAttendances = getLocalItem<any[]>(`mbg_attendances_${today}`, []);
-  const hasSchoolAtt = existingAttendances.some(
-    (a) => a.classes?.id_sekolah === finalSchoolId || targetClassesForInit.some((c) => c.id === a.id_kelas)
-  );
-  if (!hasSchoolAtt) {
-    const initialAttendances = targetClassesForInit.map((c) => ({
-      id: `da-${c.id}-${Date.now()}`,
-      id_kelas: c.id,
-      id_uji: sessionResult.id,
-      tanggal: today,
-      jumlah_hadir: 0,
-      jumlah_absen: c.total_siswa_dapodik,
-      status_ambil: 'MENUNGGU',
-      ompreng_utuh: 0,
-      ompreng_rusak: 0,
-      ompreng_hilang: 0,
-      waktu_terima_kelas: null,
-      waktu_kembali_ompreng: null,
-      classes: c,
-    }));
-    setLocalItem(`mbg_attendances_${today}`, [...existingAttendances, ...initialAttendances]);
+    throw new Error(err?.message || 'Gagal menyimpan sesi kedatangan MBG ke Supabase.');
   }
 
   // Dispatch events to notify UI, student app, and push notification banners
@@ -407,30 +322,18 @@ export async function updateOrganolepticQC(
   session: OrganolepticTest,
   updates: Partial<OrganolepticTest>
 ): Promise<OrganolepticTest> {
-  const updatedSession = { ...session, ...updates };
-  try {
-    const { data, error } = await supabase
-      .from('organoleptic_tests')
-      .update(updates)
-      .eq('id', session.id)
-      .select()
-      .maybeSingle();
+  const { data, error } = await supabase
+    .from('organoleptic_tests')
+    .update(updates)
+    .eq('id', session.id)
+    .select()
+    .maybeSingle();
 
-    if (data && !error) {
-      setLocalItem(`mbg_today_session_${session.tanggal}_${session.id_sekolah}`, data);
-      setLocalItem(`mbg_today_session_${session.tanggal}`, data);
-      setLocalItem('mbg_active_session', data);
-      return data as OrganolepticTest;
-    }
-  } catch (err: any) {
-    console.warn('Supabase update QC notice:', err.message);
+  if (error || !data) {
+    throw new Error(error?.message || 'Gagal memperbarui data QC di Supabase.');
   }
 
-  // Fallback to local storage update
-  setLocalItem(`mbg_today_session_${session.tanggal}_${session.id_sekolah}`, updatedSession);
-  setLocalItem(`mbg_today_session_${session.tanggal}`, updatedSession);
-  setLocalItem('mbg_active_session', updatedSession);
-  return updatedSession;
+  return data as OrganolepticTest;
 }
 
 // ============================================================
@@ -560,35 +463,18 @@ export async function getMonitoringOverview(schoolId?: string): Promise<Monitori
     }
   }
 
-  // 2. If Supabase has no attendances or errored, load from localStorage filtered by school classes
-  const schoolClassIds = new Set(schoolClasses.map((c) => c.id));
+  // 2. If no attendances yet for today's session, map directly from real Supabase schoolClasses
   if (attendances.length === 0) {
-    const localAtt = getLocalItem<any[]>(`mbg_attendances_${today}`, []).filter((a) =>
-      schoolClassIds.has(a.id_kelas)
-    );
-    if (localAtt.length > 0) {
-      attendances = localAtt;
-    } else {
-      attendances = schoolClasses.map((c) => ({
-        id: `da-${c.id}`,
-        id_kelas: c.id,
-        id_uji: session?.id || 'pending',
-        tanggal: today,
-        jumlah_hadir: 0,
-        jumlah_absen: c.total_siswa_dapodik || 30,
-        status_ambil: 'MENUNGGU',
-        classes: c,
-      }));
-    }
-  }
-
-  // Load local live logs if liveLogs is empty
-  if (liveLogs.length === 0) {
-    const schoolClassNames = new Set(schoolClasses.map((c) => c.nama_kelas));
-    const localLogs = getLocalItem<any[]>(`mbg_logs_${today}`, []).filter(
-      (l) => !l.nama_kelas || schoolClassNames.has(l.nama_kelas)
-    );
-    liveLogs = localLogs;
+    attendances = schoolClasses.map((c) => ({
+      id: `da-${c.id}`,
+      id_kelas: c.id,
+      id_uji: session?.id || 'pending',
+      tanggal: today,
+      jumlah_hadir: 0,
+      jumlah_absen: c.total_siswa_dapodik || 0,
+      status_ambil: 'MENUNGGU',
+      classes: c,
+    }));
   }
 
   let totalSiswaSemua = 0;
@@ -597,13 +483,12 @@ export async function getMonitoringOverview(schoolId?: string): Promise<Monitori
   const classes: ClassMonitoringStatus[] = attendances.map((da: any) => {
     const c =
       da.classes ||
-      schoolClasses.find((sc) => sc.id === da.id_kelas) ||
-      SEED_CLASSES.find((sc) => sc.id === da.id_kelas) || {
+      schoolClasses.find((sc) => sc.id === da.id_kelas) || {
         id: da.id_kelas,
         nama_kelas: 'Kelas',
         jurusan: 'UMUM',
         tingkat: 'X',
-        total_siswa_dapodik: 30,
+        total_siswa_dapodik: 0,
       };
     const hadir = da.jumlah_hadir || 0;
     const total = c.total_siswa_dapodik || 30;
@@ -759,7 +644,7 @@ export async function verifyStudentPinOrQr(tokenOrPin: string): Promise<{
 
   let session = await getTodayOrganolepticSession();
 
-  // Jika session lokal/default tidak cocok dengan token yang di-scan, cari langsung di Supabase berdasarkan token/PIN
+  // Cari langsung di Supabase berdasarkan token/PIN aktif hari ini
   if (
     !session ||
     (clean !== session.kode_pin_harian && clean !== session.master_qr_token.toUpperCase())
@@ -768,6 +653,7 @@ export async function verifyStudentPinOrQr(tokenOrPin: string): Promise<{
       const { data: matchedRow } = await supabase
         .from('organoleptic_tests')
         .select('*')
+        .eq('tanggal', today)
         .or(`master_qr_token.ilike.${clean},kode_pin_harian.eq.${clean}`)
         .order('dibuat_pada', { ascending: false })
         .limit(1)
@@ -775,50 +661,10 @@ export async function verifyStudentPinOrQr(tokenOrPin: string): Promise<{
 
       if (matchedRow) {
         session = matchedRow as OrganolepticTest;
-        setLocalItem(`mbg_today_session_${today}`, session);
-        setLocalItem('mbg_active_session', session);
       }
-    } catch {
-      // ignore Supabase error and continue to cross-device token check
+    } catch (e) {
+      console.error('Supabase verifyStudentPinOrQr error:', e);
     }
-  }
-
-  // Fallback Lintas Perangkat / Isolated QR Scanner WebView:
-  // Jika token berformat resmi Master QR (MBG-YYYYMMDD-XXXX), sinkronkan sesi aktif pada perangkat siswa
-  const isValidMbgQrFormat = /^MBG-\d{8}-[A-Z0-9]{3,10}$/i.test(clean);
-  if (
-    isValidMbgQrFormat &&
-    (!session || clean !== session.master_qr_token.toUpperCase())
-  ) {
-    const now = new Date();
-    const hhMm = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
-    const syncedSession: OrganolepticTest = {
-      id:
-        session?.id ||
-        (typeof crypto !== 'undefined' && crypto.randomUUID
-          ? crypto.randomUUID()
-          : `00000000-0000-4000-8000-${Date.now().toString(16).padStart(12, '0')}`),
-      id_sekolah: session?.id_sekolah || SEED_SCHOOL.id,
-      id_guru_piket: session?.id_guru_piket || '00000000-0000-0000-0000-000000000000',
-      tanggal: today,
-      jam_tiba: session?.jam_tiba || hhMm,
-      master_qr_token: clean,
-      kode_pin_harian: urlPin || session?.kode_pin_harian || '1234',
-      status_ketepatan: session?.status_ketepatan || 'TEPAT_WAKTU',
-      status_aroma: session?.status_aroma || 'Harum Segar (SOP)',
-      status_rasa: session?.status_rasa || 'Gurih Sesuai Standar',
-      status_tekstur: session?.status_tekstur || 'Matang Sempurna & Renyah',
-      status_wadah: session?.status_wadah || 'Bersih, Rapat & Higienis',
-      foto_sampel_url: session?.foto_sampel_url || null,
-      is_sampel_disimpan: session?.is_sampel_disimpan ?? true,
-      catatan_kelayakan: session?.catatan_kelayakan || null,
-      kesimpulan: session?.kesimpulan || 'LAYAK_EDAR',
-      catatan_kejadian_khusus: session?.catatan_kejadian_khusus || null,
-      dibuat_pada: session?.dibuat_pada || new Date().toISOString(),
-    };
-    session = syncedSession;
-    setLocalItem(`mbg_today_session_${today}`, syncedSession);
-    setLocalItem('mbg_active_session', syncedSession);
   }
 
   if (!session) {
@@ -878,70 +724,74 @@ export async function searchStudentsForConfirmation(
     console.warn('Search RPC notice:', error);
   }
 
-  // Fallback to local students search
-  let pool = SEED_STUDENTS;
-  if (kelasId) {
-    pool = pool.filter((s) => s.id_kelas === kelasId);
+  // Fallback langsung ke query tabel public.students di Supabase (tanpa dummy SEED_STUDENTS)
+  try {
+    let q = supabase
+      .from('students')
+      .select('nisn, nama_lengkap, id_kelas, jurusan, classes(nama_kelas)')
+      .eq('status_aktif', true)
+      .order('nama_lengkap')
+      .limit(100);
+
+    if (kelasId) q = q.eq('id_kelas', kelasId);
+    if (jurusan) q = q.eq('jurusan', jurusan);
+    if (searchQuery) {
+      q = q.or(`nama_lengkap.ilike.%${searchQuery}%,nisn.ilike.%${searchQuery}%`);
+    }
+
+    const { data, error } = await q;
+    if (error || !data) return [];
+
+    return (data as any[]).map((s) => ({
+      id: s.nisn,
+      nama: s.nama_lengkap,
+      nama_kelas: s.classes?.nama_kelas || '',
+      jurusan: s.jurusan || '',
+      sudah_menerima: false,
+      waktu_penerimaan: null,
+    }));
+  } catch (err) {
+    console.error('Supabase searchStudentsForConfirmation error:', err);
+    return [];
   }
-  if (searchQuery) {
-    const q = searchQuery.toLowerCase();
-    pool = pool.filter((s) => s.nama_lengkap.toLowerCase().includes(q) || s.nisn.includes(q));
-  }
-  return pool.map((s) => ({
-    id: s.nisn,
-    nama: s.nama_lengkap,
-    nama_kelas: s.nama_kelas,
-    jurusan: s.jurusan,
-    sudah_menerima: s.sudah_ambil,
-    waktu_penerimaan: s.waktu_ambil,
-  }));
 }
 
 export async function getClassRoster(classId: string): Promise<StudentRecord[]> {
-  const localRosterKey = `mbg_roster_${classId}`;
-  const localRoster = getLocalItem<StudentRecord[]>(localRosterKey, []);
-
-  // Try Supabase first
+  if (!classId) return [];
   try {
     const results = await searchStudentsForConfirmation('', classId);
     const statusMap = new Map(results.map((r) => [r.id, r]));
 
-    const { data: students } = await supabase
+    const { data: students, error } = await supabase
       .from('students')
-      .select('*')
+      .select('*, classes(nama_kelas)')
       .eq('id_kelas', classId)
       .eq('status_aktif', true)
       .order('nama_lengkap');
 
-    if (students && students.length > 0) {
-      return students.map((s) => {
-        const status = statusMap.get(s.nisn);
-        const localStudent = localRoster.find((lr) => lr.nisn === s.nisn);
-        const isClaimed = status?.sudah_menerima || localStudent?.sudah_ambil || false;
-        return {
-          nisn: s.nisn,
-          nama_lengkap: s.nama_lengkap,
-          id_kelas: s.id_kelas,
-          nama_kelas: status?.nama_kelas || '',
-          jurusan: s.jurusan || '',
-          alergi_makanan: s.alergi_makanan,
-          is_perwakilan_kelas: s.is_perwakilan_kelas,
-          sudah_ambil: isClaimed,
-          waktu_ambil: status?.waktu_penerimaan || localStudent?.waktu_ambil || null,
-        };
-      });
+    if (error || !students) {
+      console.error('Supabase getClassRoster error:', error?.message);
+      return [];
     }
+
+    return (students as any[]).map((s) => {
+      const status = statusMap.get(s.nisn);
+      return {
+        nisn: s.nisn,
+        nama_lengkap: s.nama_lengkap,
+        id_kelas: s.id_kelas,
+        nama_kelas: s.classes?.nama_kelas || status?.nama_kelas || '',
+        jurusan: s.jurusan || '',
+        alergi_makanan: s.alergi_makanan,
+        is_perwakilan_kelas: s.is_perwakilan_kelas,
+        sudah_ambil: status?.sudah_menerima || false,
+        waktu_ambil: status?.waktu_penerimaan || null,
+      };
+    });
   } catch (err: any) {
-    console.warn('Supabase getClassRoster notice:', err.message);
+    console.error('Supabase getClassRoster exception:', err?.message);
+    return [];
   }
-
-  // Fallback to local storage or SEED_STUDENTS
-  if (localRoster.length > 0) {
-    return localRoster;
-  }
-
-  const fallbackStudents = SEED_STUDENTS.filter((s) => s.id_kelas === classId);
-  return fallbackStudents;
 }
 
 export async function submitClassRepresentativeClaim(params: {
@@ -961,13 +811,6 @@ export async function submitClassRepresentativeClaim(params: {
     return { success: false, message: check.message, berhasilCount: 0, dilewatiCount: 0 };
   }
 
-  const today = getJakartaDateString();
-  const timeStr = new Date().toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' });
-  const nowIso = new Date().toISOString();
-  let berhasilCount = params.attendedNisns.length;
-  let dilewatiCount = 0;
-  let responseMsg = '';
-
   try {
     const { data: userData } = await supabase.auth.getUser();
     const { data, error } = await supabase.rpc('konfirmasi_massal_kelas', {
@@ -978,81 +821,43 @@ export async function submitClassRepresentativeClaim(params: {
       p_petugas_id: userData?.user?.id || null,
     });
 
-    if (!error && data && data.success) {
-      berhasilCount = data.berhasil ?? params.attendedNisns.length;
-      dilewatiCount = data.dilewati ?? 0;
-      responseMsg = data.message || `Berhasil mencatat ${berhasilCount} porsi.`;
+    if (error) {
+      return {
+        success: false,
+        message: error.message || 'Gagal mencatat konfirmasi kelas ke Supabase.',
+        berhasilCount: 0,
+        dilewatiCount: 0,
+      };
     }
+
+    if (data && data.success) {
+      if (typeof window !== 'undefined') {
+        window.dispatchEvent(new CustomEvent('mbg-live-activity'));
+      }
+      const berhasilCount = data.berhasil ?? params.attendedNisns.length;
+      const dilewatiCount = data.dilewati ?? 0;
+      return {
+        success: true,
+        message: data.message || `Berhasil mencatat ${berhasilCount} porsi.`,
+        berhasilCount,
+        dilewatiCount,
+      };
+    }
+
+    return {
+      success: false,
+      message: data?.message || 'Gagal memproses konfirmasi kelas.',
+      berhasilCount: 0,
+      dilewatiCount: 0,
+    };
   } catch (err: any) {
-    console.warn('Supabase RPC konfirmasi_massal_kelas notice, switching to local store:', err.message);
+    return {
+      success: false,
+      message: err?.message || 'Terjadi kesalahan koneksi ke Supabase.',
+      berhasilCount: 0,
+      dilewatiCount: 0,
+    };
   }
-
-  // Always update local storage for offline-first resilience
-  const targetClass = SEED_CLASSES.find((c) => c.id === params.classId);
-  const className = targetClass?.nama_kelas || 'Kelas';
-
-  // 1. Update attendances
-  const localAtt = getLocalItem<any[]>(`mbg_attendances_${today}`, []);
-  const classIndex = localAtt.findIndex((a) => a.id_kelas === params.classId);
-  const totalStudents = targetClass?.total_siswa_dapodik || 36;
-
-  if (classIndex >= 0) {
-    localAtt[classIndex].status_ambil = 'SUDAH_TERIMA_MBG';
-    localAtt[classIndex].jumlah_hadir = berhasilCount;
-    localAtt[classIndex].jumlah_absen = Math.max(0, totalStudents - berhasilCount);
-    localAtt[classIndex].waktu_terima_kelas = nowIso;
-    if (params.ttdPerwakilan) localAtt[classIndex].ttd_perwakilan_siswa = params.ttdPerwakilan;
-  } else {
-    localAtt.push({
-      id: `da-${params.classId}-${Date.now()}`,
-      id_kelas: params.classId,
-      id_uji: check.session.id,
-      tanggal: today,
-      jumlah_hadir: berhasilCount,
-      jumlah_absen: Math.max(0, totalStudents - berhasilCount),
-      status_ambil: 'SUDAH_TERIMA_MBG',
-      waktu_terima_kelas: nowIso,
-      ttd_perwakilan_siswa: params.ttdPerwakilan || null,
-      classes: targetClass,
-    });
-  }
-  setLocalItem(`mbg_attendances_${today}`, localAtt);
-
-  // 2. Update student roster records in localStorage
-  const localRosterKey = `mbg_roster_${params.classId}`;
-  const currentRoster = getLocalItem<StudentRecord[]>(localRosterKey, []);
-  const baseStudents = currentRoster.length > 0 ? currentRoster : SEED_STUDENTS.filter((s) => s.id_kelas === params.classId);
-  const updatedStudents = baseStudents.map((s) => {
-    if (params.attendedNisns.includes(s.nisn)) {
-      return { ...s, sudah_ambil: true, waktu_ambil: nowIso };
-    }
-    return s;
-  });
-  setLocalItem(localRosterKey, updatedStudents);
-
-  // 3. Append to live activity logs in localStorage
-  const localLogs = getLocalItem<any[]>(`mbg_logs_${today}`, []);
-  localLogs.unshift({
-    id: `log-${Date.now()}`,
-    nama_kelas: className,
-    deskripsi: `${className} baru saja mengambil ${berhasilCount} porsi kolektif (${timeStr} WIB)`,
-    waktu: timeStr,
-    waktu_ambil: nowIso,
-    tipe_klaim: 'KOLEKTIF_KELAS',
-    jumlah_porsi: berhasilCount,
-  });
-  setLocalItem(`mbg_logs_${today}`, localLogs.slice(0, 30));
-
-  if (typeof window !== 'undefined') {
-    window.dispatchEvent(new CustomEvent('mbg-live-activity'));
-  }
-
-  return {
-    success: true,
-    message: responseMsg || `Berhasil mengonfirmasi ${berhasilCount} siswa untuk ${className}.`,
-    berhasilCount,
-    dilewatiCount,
-  };
 }
 
 export async function submitIndividualStudentClaim(params: {
@@ -1072,16 +877,20 @@ export async function submitIndividualStudentClaim(params: {
     return { success: false, message: check.message };
   }
 
-  const today = getJakartaDateString();
-  const timeStr = new Date().toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' });
-  const nowIso = new Date().toISOString();
-
-  // Try Supabase RPC
   try {
     const { data, error } = await supabase.rpc('konfirmasi_penerimaan_siswa', {
       p_nisn: params.nisn,
     });
-    if (!error && data) {
+    if (error) {
+      return {
+        success: false,
+        message: error.message || 'Gagal mencatat penerimaan siswa di Supabase.',
+      };
+    }
+    if (data) {
+      if (data.success && typeof window !== 'undefined') {
+        window.dispatchEvent(new CustomEvent('mbg-live-activity'));
+      }
       return {
         success: data.success,
         message: data.message,
@@ -1091,63 +900,13 @@ export async function submitIndividualStudentClaim(params: {
         kelas: data.kelas,
       };
     }
+    return { success: false, message: 'Data siswa tidak ditemukan di database.' };
   } catch (err: any) {
-    console.warn('Supabase konfirmasi_penerimaan_siswa notice:', err.message);
+    return {
+      success: false,
+      message: err?.message || 'Terjadi kesalahan koneksi ke Supabase.',
+    };
   }
-
-  // Fallback to local storage
-  const student = SEED_STUDENTS.find((s) => s.nisn === params.nisn);
-  const studentName = student?.nama_lengkap || 'Siswa';
-  const targetClass = SEED_CLASSES.find((c) => c.id === student?.id_kelas);
-  const className = targetClass?.nama_kelas || 'Kelas';
-
-  // Check if already claimed locally
-  const localRosterKey = student ? `mbg_roster_${student.id_kelas}` : '';
-  if (localRosterKey) {
-    const roster = getLocalItem<StudentRecord[]>(localRosterKey, []);
-    const found = roster.find((s) => s.nisn === params.nisn);
-    if (found?.sudah_ambil) {
-      return {
-        success: false,
-        already_received: true,
-        message: 'Anda sudah tercatat menerima MBG hari ini.',
-        waktu_ambil: found.waktu_ambil || timeStr,
-        nama_siswa: studentName,
-        kelas: className,
-      };
-    }
-
-    // Mark student as received
-    const baseList = roster.length > 0 ? roster : SEED_STUDENTS.filter((s) => s.id_kelas === student?.id_kelas);
-    const updated = baseList.map((s) => (s.nisn === params.nisn ? { ...s, sudah_ambil: true, waktu_ambil: nowIso } : s));
-    setLocalItem(localRosterKey, updated);
-  }
-
-  // Append log
-  const localLogs = getLocalItem<any[]>(`mbg_logs_${today}`, []);
-  localLogs.unshift({
-    id: `log-${Date.now()}`,
-    nama_kelas: className,
-    nama_siswa_snapshot: studentName,
-    deskripsi: `${studentName} (${className}) klaim porsi mandiri (${timeStr} WIB)`,
-    waktu: timeStr,
-    waktu_ambil: nowIso,
-    tipe_klaim: params.tipeKlaim || 'MANDIRI',
-    jumlah_porsi: 1,
-  });
-  setLocalItem(`mbg_logs_${today}`, localLogs.slice(0, 30));
-
-  if (typeof window !== 'undefined') {
-    window.dispatchEvent(new CustomEvent('mbg-live-activity'));
-  }
-
-  return {
-    success: true,
-    message: 'Penerimaan MBG berhasil dicatat.',
-    nama_siswa: studentName,
-    kelas: className,
-    waktu_ambil: nowIso,
-  };
 }
 
 // ============================================================
@@ -1679,41 +1438,9 @@ export async function authenticateStudentByNameAndPhone(
     // Lanjut ke localStorage & SEED_STUDENTS
   }
 
-  // 3. Cek dari data siswa hasil Import / LocalStorage (`mbg_imported_students`)
-  const importedStudents = getLocalItem<StudentAuthProfile[]>('mbg_imported_students', []);
-  const foundImported = importedStudents.find(
-    (s) =>
-      s.nama_lengkap.trim().toLowerCase() === cleanName.toLowerCase() &&
-      normalizePhone628(s.no_hp) === normalizedPhone
-  );
-  if (foundImported) {
-    return { student: { ...foundImported, no_hp: normalizedPhone } };
-  }
-
-  // 4. Cek dari SEED_STUDENTS (wajib cocok Nama Lengkap dan Nomor HP resmi terdaftar)
-  const foundSeed = SEED_STUDENTS.find(
-    (s) => s.nama_lengkap.trim().toLowerCase() === cleanName.toLowerCase()
-  );
-  if (foundSeed) {
-    const expectedPhone = SEED_STUDENT_PHONES[foundSeed.nisn];
-    if (expectedPhone && expectedPhone === normalizedPhone) {
-      return {
-        student: {
-          nisn: foundSeed.nisn,
-          nama_lengkap: foundSeed.nama_lengkap,
-          no_hp: normalizedPhone,
-          id_kelas: foundSeed.id_kelas,
-          nama_kelas: foundSeed.nama_kelas,
-          jurusan: foundSeed.jurusan,
-          is_perwakilan_kelas: foundSeed.is_perwakilan_kelas,
-        },
-      };
-    }
-  }
-
   return {
     error:
-      'Data siswa dengan kombinasi Nama dan Nomor HP tersebut tidak ditemukan. Pastikan Nomor HP telah terdaftar di Data Siswa.',
+      'Data siswa dengan kombinasi Nama dan Nomor HP tersebut tidak ditemukan di database. Pastikan Nomor HP telah terdaftar di Data Siswa.',
   };
 }
 
@@ -1751,44 +1478,29 @@ export const SEED_CAMPAIGNS: CrmCampaign[] = [
 ];
 
 export async function getAllCrmCampaigns(): Promise<CrmCampaign[]> {
-  const localCampaigns = getLocalItem<CrmCampaign[]>('mbg_crm_campaigns', []);
-  const statusMap = getLocalItem<Record<string, boolean>>('mbg_crm_campaign_status', {});
-
   try {
     const { data, error } = await supabase.from('crm_campaigns').select('*');
-    if (!error && data && data.length > 0) {
-      const merged: CrmCampaign[] = data.map((row: any) => ({
-        id: row.id,
-        judul_promo: row.judul_promo,
-        banner_image_url: row.banner_image_url || null,
-        target_tingkat: row.target_tingkat || 'XII',
-        target_jurusan: Array.isArray(row.target_jurusan) ? row.target_jurusan : ['UMUM'],
-        rekomendasi_fakultas_ubsi: row.rekomendasi_fakultas_ubsi || 'Fakultas Teknik & Informatika',
-        cta_url_template: row.cta_url_template || 'https://bsi.ac.id',
-        poin_interaksi: row.poin_interaksi ?? 1,
-        status_aktif:
-          typeof row.status_aktif === 'boolean'
-            ? row.status_aktif
-            : statusMap[row.id] !== undefined
-            ? statusMap[row.id]
-            : true,
-      }));
-      setLocalItem('mbg_crm_campaigns', merged);
-      return merged;
+    if (error) {
+      console.error('Supabase getAllCrmCampaigns error:', error.message);
+      return [];
     }
-  } catch {
-    // Fallback ke localStorage
-  }
+    if (!data || data.length === 0) return [];
 
-  if (localCampaigns.length > 0) {
-    return localCampaigns.map((c) => ({
-      ...c,
-      status_aktif: statusMap[c.id] !== undefined ? statusMap[c.id] : c.status_aktif ?? true,
+    return data.map((row: any) => ({
+      id: row.id,
+      judul_promo: row.judul_promo,
+      banner_image_url: row.banner_image_url || null,
+      target_tingkat: row.target_tingkat || 'XII',
+      target_jurusan: Array.isArray(row.target_jurusan) ? row.target_jurusan : ['UMUM'],
+      rekomendasi_fakultas_ubsi: row.rekomendasi_fakultas_ubsi || 'Fakultas Teknik & Informatika',
+      cta_url_template: row.cta_url_template || 'https://bsi.ac.id',
+      poin_interaksi: row.poin_interaksi ?? 1,
+      status_aktif: typeof row.status_aktif === 'boolean' ? row.status_aktif : true,
     }));
+  } catch (err) {
+    console.error('Supabase getAllCrmCampaigns exception:', err);
+    return [];
   }
-
-  setLocalItem('mbg_crm_campaigns', SEED_CAMPAIGNS);
-  return SEED_CAMPAIGNS;
 }
 
 export async function getActiveCrmCampaigns(jurusan?: string): Promise<CrmCampaign[]> {
@@ -1814,15 +1526,14 @@ export async function saveCrmCampaign(
   campaign: Partial<CrmCampaign> & { judul_promo: string },
   penggunaId?: string
 ): Promise<CrmCampaign> {
-  const all = await getAllCrmCampaigns();
-  const isEdit = !!campaign.id && all.some((c) => c.id === campaign.id);
+  const isEdit = !!campaign.id;
   const id =
     campaign.id ||
     (typeof crypto !== 'undefined' && crypto.randomUUID
       ? crypto.randomUUID()
-      : `camp-${Date.now()}`);
+      : `00000000-0000-4000-8000-${Date.now().toString(16).padStart(12, '0')}`);
 
-  const newRecord: CrmCampaign = {
+  const dbPayload: any = {
     id,
     judul_promo: campaign.judul_promo.trim(),
     banner_image_url: campaign.banner_image_url?.trim() || null,
@@ -1840,49 +1551,38 @@ export async function saveCrmCampaign(
     status_aktif: campaign.status_aktif ?? true,
   };
 
-  // Simpan status_aktif di map lokal
-  const statusMap = getLocalItem<Record<string, boolean>>('mbg_crm_campaign_status', {});
-  statusMap[id] = newRecord.status_aktif ?? true;
-  setLocalItem('mbg_crm_campaign_status', statusMap);
+  const { data, error } = await supabase
+    .from('crm_campaigns')
+    .upsert(dbPayload)
+    .select()
+    .single();
 
-  try {
-    const dbPayload: any = {
-      id,
-      judul_promo: newRecord.judul_promo,
-      banner_image_url: newRecord.banner_image_url,
-      target_tingkat: newRecord.target_tingkat,
-      target_jurusan: newRecord.target_jurusan,
-      rekomendasi_fakultas_ubsi: newRecord.rekomendasi_fakultas_ubsi,
-      cta_url_template: newRecord.cta_url_template,
-      poin_interaksi: newRecord.poin_interaksi,
-    };
-    const { data, error } = await supabase
-      .from('crm_campaigns')
-      .upsert(dbPayload)
-      .select()
-      .maybeSingle();
-    if (!error && data) {
-      newRecord.id = data.id;
-    }
-  } catch {
-    // Tetap simpan ke localStorage
+  if (error || !data) {
+    throw new Error(error?.message || 'Gagal menyimpan kampanye ke Supabase.');
   }
 
-  const updatedList = isEdit
-    ? all.map((c) => (c.id === id ? newRecord : c))
-    : [newRecord, ...all];
-  setLocalItem('mbg_crm_campaigns', updatedList);
+  const saved: CrmCampaign = {
+    id: data.id,
+    judul_promo: data.judul_promo,
+    banner_image_url: data.banner_image_url || null,
+    target_tingkat: data.target_tingkat || 'XII',
+    target_jurusan: Array.isArray(data.target_jurusan) ? data.target_jurusan : ['UMUM'],
+    rekomendasi_fakultas_ubsi: data.rekomendasi_fakultas_ubsi || '',
+    cta_url_template: data.cta_url_template || '',
+    poin_interaksi: data.poin_interaksi ?? 1,
+    status_aktif: data.status_aktif ?? true,
+  };
 
   await logActivity(
     isEdit ? 'UPDATE_CRM_CAMPAIGN' : 'CREATE_CRM_CAMPAIGN',
     'crm_campaigns',
-    newRecord.id,
+    saved.id,
     null,
-    newRecord,
+    saved,
     penggunaId || null
   );
 
-  return newRecord;
+  return saved;
 }
 
 export async function toggleCrmCampaignStatus(
@@ -1890,18 +1590,13 @@ export async function toggleCrmCampaignStatus(
   statusAktif: boolean,
   penggunaId?: string
 ): Promise<CrmCampaign[]> {
-  const all = await getAllCrmCampaigns();
-  const statusMap = getLocalItem<Record<string, boolean>>('mbg_crm_campaign_status', {});
-  statusMap[id] = statusAktif;
-  setLocalItem('mbg_crm_campaign_status', statusMap);
+  const { error } = await supabase
+    .from('crm_campaigns')
+    .update({ status_aktif: statusAktif } as any)
+    .eq('id', id);
 
-  const updated = all.map((c) => (c.id === id ? { ...c, status_aktif: statusAktif } : c));
-  setLocalItem('mbg_crm_campaigns', updated);
-
-  try {
-    await supabase.from('crm_campaigns').update({ status_aktif: statusAktif } as any).eq('id', id);
-  } catch {
-    // Abaikan jika kolom status_aktif belum dimigrasi di DB, karena statusMap lokal tetap menjaga state
+  if (error) {
+    throw new Error(error.message || 'Gagal memperbarui status kampanye di Supabase.');
   }
 
   await logActivity(
@@ -1913,31 +1608,18 @@ export async function toggleCrmCampaignStatus(
     penggunaId || null
   );
 
-  return updated;
+  return getAllCrmCampaigns();
 }
 
 export async function deleteCrmCampaign(id: string, penggunaId?: string): Promise<CrmCampaign[]> {
-  const all = await getAllCrmCampaigns();
-  const target = all.find((c) => c.id === id);
-  const updated = all.filter((c) => c.id !== id);
-  setLocalItem('mbg_crm_campaigns', updated);
-
-  try {
-    await supabase.from('crm_campaigns').delete().eq('id', id);
-  } catch {
-    // Abaikan jika offline
+  const { error } = await supabase.from('crm_campaigns').delete().eq('id', id);
+  if (error) {
+    throw new Error(error.message || 'Gagal menghapus kampanye di Supabase.');
   }
 
-  await logActivity(
-    'DELETE_CRM_CAMPAIGN',
-    'crm_campaigns',
-    id,
-    target || null,
-    null,
-    penggunaId || null
-  );
+  await logActivity('DELETE_CRM_CAMPAIGN', 'crm_campaigns', id, null, null, penggunaId || null);
 
-  return updated;
+  return getAllCrmCampaigns();
 }
 
 export async function syncMasterDataDapodik(penggunaId?: string): Promise<{
@@ -1947,48 +1629,12 @@ export async function syncMasterDataDapodik(penggunaId?: string): Promise<{
   timestamp: string;
 }> {
   const nowIso = new Date().toISOString();
-
-  // Sinkronkan akun siswa dari SEED_STUDENTS beserta nomor HP 628xxx ke localStorage & Supabase
-  const existingImported = getLocalItem<StudentAuthProfile[]>('mbg_imported_students', []);
-  const mapByKey = new Map<string, StudentAuthProfile>();
-
-  for (const item of existingImported) {
-    const key = `${item.nama_lengkap.toLowerCase()}|${normalizePhone628(item.no_hp)}`;
-    mapByKey.set(key, item);
-  }
-
-  for (const seed of SEED_STUDENTS) {
-    const phone = SEED_STUDENT_PHONES[seed.nisn] || `62812000${seed.nisn.slice(-5)}`;
-    const profile: StudentAuthProfile = {
-      nisn: seed.nisn,
-      nama_lengkap: seed.nama_lengkap,
-      no_hp: phone,
-      id_kelas: seed.id_kelas,
-      nama_kelas: seed.nama_kelas,
-      jurusan: seed.jurusan,
-      is_perwakilan_kelas: seed.is_perwakilan_kelas,
-    };
-    const key = `${profile.nama_lengkap.toLowerCase()}|${profile.no_hp}`;
-    mapByKey.set(key, profile);
-  }
-
-  const syncedStudents = Array.from(mapByKey.values());
-  setLocalItem('mbg_imported_students', syncedStudents);
-
-  // Upsert ke tabel `students` di Supabase bila terkoneksi
-  try {
-    const toUpsert = syncedStudents.map((s) => ({
-      nisn: s.nisn,
-      id_kelas: s.id_kelas,
-      nama_lengkap: s.nama_lengkap,
-      no_hp: s.no_hp,
-      jurusan: s.jurusan,
-      is_perwakilan_kelas: s.is_perwakilan_kelas,
-    }));
-    await supabase.from('students').upsert(toUpsert, { onConflict: 'nisn' });
-  } catch {
-    // Offline fallback
-  }
+  const targetSchoolId = getActiveSchoolIdFromStorage();
+  const school = await getSchoolById(targetSchoolId);
+  const classes = await getClassesBySchool(targetSchoolId);
+  const classIds = classes.map((c) => c.id);
+  const counts = await getStudentCountsByClass(classIds);
+  const totalSiswa = Object.values(counts).reduce((sum, n) => sum + n, 0);
 
   await logActivity(
     'SYNC_MASTER_DATA_DAPODIK',
@@ -1996,18 +1642,18 @@ export async function syncMasterDataDapodik(penggunaId?: string): Promise<{
     null,
     null,
     {
-      school: SEED_SCHOOL.nama_sekolah,
-      npsn: SEED_SCHOOL.npsn,
-      synced_classes: SEED_CLASSES.length,
-      synced_students: syncedStudents.length,
+      school: school.nama_sekolah,
+      npsn: school.npsn,
+      synced_classes: classes.length,
+      synced_students: totalSiswa,
     },
     penggunaId || null
   );
 
   return {
     success: true,
-    totalKelas: SEED_CLASSES.length,
-    totalSiswa: syncedStudents.reduce((acc) => acc + 1, 0),
+    totalKelas: classes.length,
+    totalSiswa,
     timestamp: nowIso,
   };
 }
@@ -2030,71 +1676,70 @@ export async function correctClassAttendance(params: {
   const hadir = Math.max(0, Math.min(params.totalSiswa, Number(params.jumlahHadirBaru) || 0));
   const absen = Math.max(0, Number(params.jumlahAbsenBaru) ?? params.totalSiswa - hadir);
   const nowIso = new Date().toISOString();
-
-  const localAtt = getLocalItem<any[]>(`mbg_attendances_${today}`, []);
-  const existingIdx = localAtt.findIndex((a) => a.id_kelas === params.idKelas);
-  const prevData =
-    existingIdx >= 0
-      ? {
-          jumlah_hadir: localAtt[existingIdx].jumlah_hadir,
-          jumlah_absen: localAtt[existingIdx].jumlah_absen,
-          status_ambil: localAtt[existingIdx].status_ambil,
-        }
-      : { jumlah_hadir: 0, jumlah_absen: params.totalSiswa, status_ambil: 'MENUNGGU' };
-
   const newStatus: AttendanceStatus = hadir > 0 ? 'SUDAH_TERIMA_MBG' : 'MENUNGGU';
-  const targetClass = SEED_CLASSES.find((c) => c.id === params.idKelas);
 
-  if (existingIdx >= 0) {
-    localAtt[existingIdx] = {
-      ...localAtt[existingIdx],
-      jumlah_hadir: hadir,
-      jumlah_absen: absen,
-      status_ambil: newStatus,
-      waktu_terima_kelas: localAtt[existingIdx].waktu_terima_kelas || nowIso,
-    };
-  } else {
-    localAtt.push({
-      id: `da-${params.idKelas}-${Date.now()}`,
-      id_kelas: params.idKelas,
-      id_uji: 'corrected-session',
-      tanggal: today,
-      jumlah_hadir: hadir,
-      jumlah_absen: absen,
-      status_ambil: newStatus,
-      waktu_terima_kelas: nowIso,
-      classes: targetClass,
-    });
-  }
-  setLocalItem(`mbg_attendances_${today}`, localAtt);
-
-  // Update di Supabase `daily_attendances` jika ada baris hari ini
   let attendanceId: string | null = null;
-  try {
-    const { data: existingRow } = await supabase
-      .from('daily_attendances')
-      .select('id, jumlah_hadir, jumlah_absen')
-      .eq('id_kelas', params.idKelas)
-      .eq('tanggal', today)
-      .maybeSingle();
+  let prevData: any = { jumlah_hadir: 0, jumlah_absen: params.totalSiswa, status_ambil: 'MENUNGGU' };
 
-    if (existingRow?.id) {
-      attendanceId = existingRow.id;
-      await supabase
-        .from('daily_attendances')
-        .update({
-          jumlah_hadir: hadir,
-          jumlah_absen: absen,
-          status_ambil: newStatus,
-          waktu_terima_kelas: nowIso,
-        })
-        .eq('id', existingRow.id);
-    }
-  } catch {
-    // Offline fallback
+  const { data: existingRow, error: fetchErr } = await supabase
+    .from('daily_attendances')
+    .select('id, jumlah_hadir, jumlah_absen, status_ambil')
+    .eq('id_kelas', params.idKelas)
+    .eq('tanggal', today)
+    .maybeSingle();
+
+  if (fetchErr) {
+    return { success: false, message: fetchErr.message || 'Gagal membaca data kehadiran kelas.' };
   }
 
-  // Catat ke Audit Log dengan label wajib "CORRECTION_BY_KEPSEK"
+  if (existingRow?.id) {
+    attendanceId = existingRow.id;
+    prevData = {
+      jumlah_hadir: existingRow.jumlah_hadir,
+      jumlah_absen: existingRow.jumlah_absen,
+      status_ambil: existingRow.status_ambil,
+    };
+    const { error: updErr } = await supabase
+      .from('daily_attendances')
+      .update({
+        jumlah_hadir: hadir,
+        jumlah_absen: absen,
+        status_ambil: newStatus,
+        waktu_terima_kelas: nowIso,
+      })
+      .eq('id', existingRow.id);
+
+    if (updErr) {
+      return { success: false, message: updErr.message || 'Gagal memperbarui koreksi kelas di Supabase.' };
+    }
+  } else {
+    const session = await getTodayOrganolepticSession();
+    if (!session) {
+      return {
+        success: false,
+        message: 'Belum ada sesi kedatangan MBG hari ini di Supabase. Buka sesi kedatangan terlebih dahulu.',
+      };
+    }
+    const { data: inserted, error: insErr } = await supabase
+      .from('daily_attendances')
+      .insert({
+        id_kelas: params.idKelas,
+        id_uji: session.id,
+        tanggal: today,
+        jumlah_hadir: hadir,
+        jumlah_absen: absen,
+        status_ambil: newStatus,
+        waktu_terima_kelas: nowIso,
+      })
+      .select('id')
+      .single();
+
+    if (insErr) {
+      return { success: false, message: insErr.message || 'Gagal menyimpan koreksi kelas di Supabase.' };
+    }
+    attendanceId = inserted?.id || null;
+  }
+
   await logActivity(
     'CORRECTION_BY_KEPSEK',
     'daily_attendances',
@@ -2113,20 +1758,6 @@ export async function correctClassAttendance(params: {
     },
     params.penggunaId || null
   );
-
-  // Tambahkan ke live activity feed
-  const timeStr = new Date().toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' });
-  const localLogs = getLocalItem<any[]>(`mbg_logs_${today}`, []);
-  localLogs.unshift({
-    id: `log-corr-${Date.now()}`,
-    nama_kelas: params.namaKelas,
-    deskripsi: `[KOREKSI KEPSEK] Data ${params.namaKelas} diperbarui menjadi ${hadir} Hadir / ${absen} Absen (${timeStr} WIB)`,
-    waktu: timeStr,
-    waktu_ambil: nowIso,
-    tipe_klaim: 'KOLEKTIF_KELAS',
-    jumlah_porsi: hadir,
-  });
-  setLocalItem(`mbg_logs_${today}`, localLogs.slice(0, 30));
 
   if (typeof window !== 'undefined') {
     window.dispatchEvent(new CustomEvent('mbg-live-activity'));
@@ -2174,33 +1805,28 @@ export async function importStudentsWithAutoAccount(params: {
   message: string;
 }> {
   const targetSchoolId = getActiveSchoolIdFromStorage(params.schoolId || undefined);
-  const existingLocal = getLocalItem<ExtendedStudentProfile[]>('mbg_imported_students', []);
+  const allClasses = await getClassesBySchool(targetSchoolId);
+  const classIds = allClasses.map((c) => c.id);
+
   const dedupSet = new Set<string>();
   const nisnSet = new Set<string>();
 
-  if (!params.allowUpdate) {
-    for (const s of existingLocal) {
+  if (!params.allowUpdate && classIds.length > 0) {
+    const { data: existingDb } = await supabase
+      .from('students')
+      .select('nisn, nama_lengkap, no_hp')
+      .in('id_kelas', classIds);
+    for (const s of (existingDb || []) as any[]) {
       if (s.no_hp) {
-        dedupSet.add(`${s.nama_lengkap.trim().toLowerCase()}|${normalizePhone628(s.no_hp)}`);
+        dedupSet.add(`${String(s.nama_lengkap || '').trim().toLowerCase()}|${normalizePhone628(s.no_hp)}`);
       }
-      if (s.nisn) nisnSet.add(s.nisn);
-    }
-    for (const seed of SEED_STUDENTS) {
-      const seedPhone = SEED_STUDENT_PHONES[seed.nisn] || '';
-      if (seedPhone) {
-        dedupSet.add(`${seed.nama_lengkap.trim().toLowerCase()}|${seedPhone}`);
-      }
-      nisnSet.add(seed.nisn);
+      if (s.nisn) nisnSet.add(String(s.nisn));
     }
   }
 
-  const validLegacyInsert: any[] = [];
   const validV12Upsert: any[] = [];
-  const newProfiles: ExtendedStudentProfile[] = [];
   let skippedDuplicateCount = 0;
   let autoAccountsCreated = 0;
-
-  const allClasses = await getClassesBySchool(targetSchoolId);
 
   for (const row of params.rows) {
     const cleanNama = (row.nama || '').trim();
@@ -2209,7 +1835,6 @@ export async function importStudentsWithAutoAccount(params: {
       continue;
     }
 
-    // No. HP bersifat opsional: dibiarkan kosong, tidak dibuatkan nomor acak.
     const rawPhone = (row.no_hp || '').trim();
     const normalizedPhone = rawPhone ? normalizePhone628(rawPhone) : '';
 
@@ -2229,23 +1854,11 @@ export async function importStudentsWithAutoAccount(params: {
     if (dedupKey) dedupSet.add(dedupKey);
     nisnSet.add(cleanNisn);
 
-    const targetCls =
-      allClasses.find((c) => c.id === row.kelas_id) ||
-      SEED_CLASSES.find((c) => c.id === row.kelas_id);
-    const namaKelas = row.nama_kelas || targetCls?.nama_kelas || 'XII RPL 1';
-    const jurusan = row.jurusan || targetCls?.jurusan || 'RPL';
+    const targetCls = allClasses.find((c) => c.id === row.kelas_id);
+    const jurusan = row.jurusan || targetCls?.jurusan || 'UMUM';
     const alergi = row.alergi_makanan ? row.alergi_makanan.trim() : null;
     const isPerwakilan = !!row.is_perwakilan_kelas;
     const isAktif = row.status_aktif ?? true;
-
-    validLegacyInsert.push({
-      nama: cleanNama,
-      nisn: cleanNisn,
-      kelas_id: row.kelas_id,
-      email: row.email ? row.email.trim() : null,
-      no_hp: normalizedPhone || null,
-      status_aktif: isAktif,
-    });
 
     validV12Upsert.push({
       nisn: cleanNisn,
@@ -2259,70 +1872,18 @@ export async function importStudentsWithAutoAccount(params: {
       status_aktif: isAktif,
     });
 
-    newProfiles.push({
-      nisn: cleanNisn,
-      nama_lengkap: cleanNama,
-      no_hp: normalizedPhone,
-      id_kelas: row.kelas_id,
-      nama_kelas: namaKelas,
-      jurusan,
-      is_perwakilan_kelas: isPerwakilan,
-      email: row.email ? row.email.trim() : null,
-      alergi_makanan: alergi,
-      status_aktif: isAktif,
-      id_sekolah: targetSchoolId,
-    });
-
     if (isValidPhone628(normalizedPhone)) {
       autoAccountsCreated++;
     }
   }
 
-  if (newProfiles.length > 0) {
-    const newNisns = new Set(newProfiles.map((p) => p.nisn));
-    const filteredExisting = existingLocal.filter((e) => !newNisns.has(e.nisn));
-    setLocalItem('mbg_imported_students', [...newProfiles, ...filteredExisting]);
+  if (validV12Upsert.length > 0) {
+    const { error: upsertErr } = await supabase
+      .from('students')
+      .upsert(validV12Upsert, { onConflict: 'nisn' });
 
-    // Update local class rosters so Student Portal immediately sees added/edited students
-    for (const prof of newProfiles) {
-      const rosterKey = `mbg_roster_${prof.id_kelas}`;
-      const existingRoster = getLocalItem<StudentRecord[]>(rosterKey, []);
-      const baseRoster =
-        existingRoster.length > 0
-          ? existingRoster
-          : SEED_STUDENTS.filter((s) => s.id_kelas === prof.id_kelas);
-      const foundIdx = baseRoster.findIndex((r) => r.nisn === prof.nisn);
-      const record: StudentRecord = {
-        nisn: prof.nisn,
-        nama_lengkap: prof.nama_lengkap,
-        id_kelas: prof.id_kelas,
-        nama_kelas: prof.nama_kelas,
-        jurusan: prof.jurusan,
-        alergi_makanan: prof.alergi_makanan || null,
-        is_perwakilan_kelas: prof.is_perwakilan_kelas,
-        sudah_ambil: foundIdx >= 0 ? baseRoster[foundIdx].sudah_ambil : false,
-        waktu_ambil: foundIdx >= 0 ? baseRoster[foundIdx].waktu_ambil : null,
-      };
-      if (foundIdx >= 0) {
-        baseRoster[foundIdx] = record;
-        setLocalItem(rosterKey, baseRoster);
-      } else {
-        setLocalItem(rosterKey, [...baseRoster, record]);
-      }
-    }
-
-    // Simpan ke tabel `students` (Skema v1.2 - Basis Login Siswa)
-    try {
-      await supabase.from('students').upsert(validV12Upsert, { onConflict: 'nisn' });
-    } catch {
-      // Abaikan jika tabel tidak tersedia/offline
-    }
-
-    // Simpan juga ke tabel `siswa` (jika dipakai oleh UI manajemen siswa)
-    try {
-      await supabase.from('siswa').insert(validLegacyInsert);
-    } catch {
-      // Abaikan jika offline
+    if (upsertErr) {
+      throw new Error(upsertErr.message || 'Gagal menyimpan data siswa ke Supabase.');
     }
 
     await logActivity(
@@ -2332,7 +1893,7 @@ export async function importStudentsWithAutoAccount(params: {
       null,
       {
         school_id: targetSchoolId,
-        inserted: newProfiles.length,
+        inserted: validV12Upsert.length,
         skipped_duplicates: skippedDuplicateCount,
         auto_accounts_628: autoAccountsCreated,
       },
@@ -2341,10 +1902,10 @@ export async function importStudentsWithAutoAccount(params: {
   }
 
   return {
-    insertedCount: newProfiles.length,
+    insertedCount: validV12Upsert.length,
     skippedDuplicateCount,
     autoAccountsCreated,
-    message: `Berhasil memproses ${newProfiles.length} siswa (${autoAccountsCreated} akun login otomatis dengan No. HP 628xxx aktif, ${skippedDuplicateCount} duplikat dilewati).`,
+    message: `Berhasil menyimpan ${validV12Upsert.length} siswa ke Supabase (${autoAccountsCreated} akun WhatsApp aktif, ${skippedDuplicateCount} duplikat dilewati).`,
   };
 }
 
@@ -2941,16 +2502,29 @@ export async function verifyOrRegisterGuestStudent(params: {
     is_perwakilan_kelas: matchedRoster?.is_perwakilan_kelas ?? true,
   };
 
-  // Persist guest identity to imported students so future logins also work
-  const existingLocal = getLocalItem<ExtendedStudentProfile[]>('mbg_imported_students', []);
-  setLocalItem('mbg_imported_students', [
-    guestProfile,
-    ...existingLocal.filter((s) => s.nisn !== guestProfile.nisn),
-  ]);
+  // Persist guest student to Supabase `students` table
+  if (guestProfile.id_kelas) {
+    try {
+      await supabase.from('students').upsert(
+        {
+          nisn: guestProfile.nisn,
+          id_kelas: guestProfile.id_kelas,
+          nama_lengkap: guestProfile.nama_lengkap,
+          no_hp: guestProfile.no_hp,
+          jurusan: guestProfile.jurusan,
+          is_perwakilan_kelas: guestProfile.is_perwakilan_kelas,
+          status_aktif: true,
+        },
+        { onConflict: 'nisn' }
+      );
+    } catch (err) {
+      console.warn('Supabase guest upsert notice:', err);
+    }
+  }
 
   return {
     valid: true,
-    message: `Verifikasi Ad-Hoc Guest berhasil (${guestProfile.nama_lengkap} • ${guestProfile.no_hp}).`,
+    message: `Verifikasi Guest berhasil (${guestProfile.nama_lengkap} • ${guestProfile.no_hp}).`,
     profile: guestProfile,
   };
 }
@@ -2964,32 +2538,34 @@ export async function recordCrmBannerClick(params: {
   newLeadStatus: 'COLD' | 'WARM' | 'HOT';
 }> {
   const points = Number(params.poinInteraksi) || 1;
-  const targetNisn = params.nisn || '1000000001';
+  const targetNisn = params.nisn || '';
+  let nextScore = points;
 
-  // Update local lead scores map
-  const scoreMap = getLocalItem<Record<string, number>>('mbg_crm_lead_scores', {});
-  const nextScore = (scoreMap[targetNisn] || 0) + points;
-  scoreMap[targetNisn] = nextScore;
-  setLocalItem('mbg_crm_lead_scores', scoreMap);
-
-  const nextStatus: 'COLD' | 'WARM' | 'HOT' =
-    nextScore >= 3 ? 'HOT' : nextScore >= 1 ? 'WARM' : 'COLD';
-
-  // Insert to Supabase crm_click_logs (which triggers tr_crm_click_score in DB)
   try {
     const isUuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(
       params.campaignId
     );
-    if (isUuid) {
+    if (isUuid && targetNisn) {
       await supabase.from('crm_click_logs').insert({
         nisn: targetNisn,
         id_campaign: params.campaignId,
         waktu_klik: new Date().toISOString(),
       });
+      const { data: st } = await supabase
+        .from('students')
+        .select('lead_score')
+        .eq('nisn', targetNisn)
+        .maybeSingle();
+      if (st && typeof st.lead_score === 'number') {
+        nextScore = st.lead_score;
+      }
     }
-  } catch {
-    // Offline fallback
+  } catch (err) {
+    console.warn('Supabase recordCrmBannerClick notice:', err);
   }
+
+  const nextStatus: 'COLD' | 'WARM' | 'HOT' =
+    nextScore >= 3 ? 'HOT' : nextScore >= 1 ? 'WARM' : 'COLD';
 
   await logActivity(
     'CRM_BANNER_CLICK',
@@ -2997,7 +2573,7 @@ export async function recordCrmBannerClick(params: {
     null,
     null,
     {
-      nisn: targetNisn,
+      nisn: targetNisn || null,
       campaign_id: params.campaignId,
       added_points: points,
       new_lead_score: nextScore,
@@ -3052,35 +2628,13 @@ export async function updateSchoolSppg(schoolId: string, namaSppg: string): Prom
   const cleanName = namaSppg.trim();
   if (!cleanName) throw new Error('Nama mitra SPPG tidak boleh kosong');
 
-  try {
-    const { error } = await supabase
-      .from('schools')
-      .update({ nama_sppg_mitra: cleanName, diperbarui_pada: new Date().toISOString() })
-      .eq('id', schoolId);
-    if (error) console.warn('Supabase update school sppg notice:', error.message);
-  } catch (err) {
-    console.warn('updateSchoolSppg exception:', err);
-  }
+  const { error } = await supabase
+    .from('schools')
+    .update({ nama_sppg_mitra: cleanName, diperbarui_pada: new Date().toISOString() })
+    .eq('id', schoolId);
 
-  // Update local storage SEED_SCHOOL / mbg_custom_schools
-  const schools = getLocalItem<School[]>('mbg_custom_schools', SEED_SCHOOLS);
-  const updatedSchools = schools.map((s) =>
-    s.id === schoolId ? { ...s, nama_sppg_mitra: cleanName } : s
-  );
-  setLocalItem('mbg_custom_schools', updatedSchools);
-
-  const activeSchool = getLocalItem<School>('mbg_school_profile', SEED_SCHOOL);
-  if (activeSchool.id === schoolId) {
-    setLocalItem('mbg_school_profile', { ...activeSchool, nama_sppg_mitra: cleanName });
-  }
-
-  // Also sync current active session if applicable
-  const activeSession = getLocalItem<OrganolepticTest | null>('mbg_active_session', null);
-  if (activeSession && activeSession.id_sekolah === schoolId) {
-    const updatedSess = { ...activeSession, nama_sppg_aktual: cleanName };
-    setLocalItem('mbg_active_session', updatedSess);
-    setLocalItem(`mbg_today_session_${activeSession.tanggal}`, updatedSess);
-    setLocalItem(`mbg_today_session_${activeSession.tanggal}_${schoolId}`, updatedSess);
+  if (error) {
+    throw new Error(error.message || 'Gagal memperbarui nama mitra SPPG sekolah di Supabase.');
   }
 
   logActivity('update_school_sppg', 'schools', schoolId, null, { nama_sppg_mitra: cleanName }, null);
@@ -3099,23 +2653,13 @@ export async function updateSessionSppg(sessionId: string, namaSppg: string): Pr
   const cleanName = namaSppg.trim();
   if (!cleanName) throw new Error('Nama mitra SPPG tidak boleh kosong');
 
-  try {
-    const { error } = await supabase
-      .from('organoleptic_tests')
-      .update({ nama_sppg_aktual: cleanName })
-      .eq('id', sessionId);
-    if (error) console.warn('Supabase update session sppg notice:', error.message);
-  } catch (err) {
-    console.warn('updateSessionSppg exception:', err);
-  }
+  const { error } = await supabase
+    .from('organoleptic_tests')
+    .update({ nama_sppg_aktual: cleanName })
+    .eq('id', sessionId);
 
-  // Update local session cache
-  const activeSession = getLocalItem<OrganolepticTest | null>('mbg_active_session', null);
-  if (activeSession && activeSession.id === sessionId) {
-    const updated = { ...activeSession, nama_sppg_aktual: cleanName };
-    setLocalItem('mbg_active_session', updated);
-    setLocalItem(`mbg_today_session_${activeSession.tanggal}`, updated);
-    setLocalItem(`mbg_today_session_${activeSession.tanggal}_${activeSession.id_sekolah}`, updated);
+  if (error) {
+    throw new Error(error.message || 'Gagal memperbarui nama mitra SPPG sesi di Supabase.');
   }
 
   logActivity('update_session_sppg', 'organoleptic_tests', sessionId, null, { nama_sppg_aktual: cleanName }, null);
@@ -3128,7 +2672,7 @@ export async function updateSessionSppg(sessionId: string, namaSppg: string): Pr
 }
 
 // ============================================================
-// INCIDENT REPORTS (KEJADIAN KHUSUS) CRUD & SERVICES
+// INCIDENT REPORTS (KEJADIAN KHUSUS) CRUD & SERVICES (PURE SUPABASE)
 // ============================================================
 
 export async function getIncidentReports(filters?: {
@@ -3167,125 +2711,51 @@ export async function getIncidentReports(filters?: {
     }
 
     const { data, error } = await query;
-    if (!error && data && data.length > 0) {
-      setLocalItem(`mbg_incidents_${targetSchoolId}`, data);
-      return data as IncidentReport[];
+    if (error) {
+      console.error('Supabase getIncidentReports error:', error.message);
+      return [];
     }
+    return (data as IncidentReport[]) || [];
   } catch (err) {
-    console.warn('Supabase getIncidentReports notice:', err);
+    console.error('Supabase getIncidentReports exception:', err);
+    return [];
   }
-
-  // Fallback to local storage (Offline-First)
-  let localItems = getLocalItem<IncidentReport[]>(`mbg_incidents_${targetSchoolId}`, []);
-  if (localItems.length === 0) {
-    const allLocal = getLocalItem<IncidentReport[]>('mbg_incidents_all', []);
-    localItems = allLocal.filter((item) => !targetSchoolId || item.id_sekolah === targetSchoolId);
-  }
-
-  // Seed default dummy incidents if completely empty for seamless preview
-  if (localItems.length === 0) {
-    const today = getJakartaDateString();
-    const demoIncidents: IncidentReport[] = [
-      {
-        id: 'inc-demo-1',
-        id_sekolah: targetSchoolId || SEED_SCHOOL.id,
-        tanggal: today,
-        waktu_kejadian: '10:45:00',
-        judul_kejadian: 'Keterlambatan Pengiriman 15 Menit',
-        kategori: 'keterlambatan',
-        tingkat_keparahan: 'rendah',
-        deskripsi: 'Armada pengantar SPPG tertahan antrean lalu lintas di Jalan Slamet Riyadi karena proyek perbaikan jalan.',
-        tindak_lanjut: 'Guru PIC MBG mengontak driver SPPG dan berkoordinasi dengan wali kelas agar pembagian makanan disesuaikan saat istirahat kedua.',
-        petugas_pelapor_id: null,
-        nama_petugas_pelapor: 'Drs. Joko Suwito (Guru PIC MBG)',
-        status_penyelesaian: 'selesai',
-        dibuat_pada: new Date().toISOString(),
-        diperbarui_pada: new Date().toISOString(),
-      },
-      {
-        id: 'inc-demo-2',
-        id_sekolah: targetSchoolId || SEED_SCHOOL.id,
-        tanggal: today,
-        waktu_kejadian: '11:15:00',
-        judul_kejadian: '3 Tutup Ompreng Retak di Rombel XII RPL 1',
-        kategori: 'kemasan_rusak',
-        tingkat_keparahan: 'sedang',
-        deskripsi: 'Saat serah terima di kelas, ditemukan 3 wadah ompreng dengan pengait pecah sehingga kuah sayur merembes ke tepi baki.',
-        tindak_lanjut: 'Ompreng langsung diganti dengan stok cadangan higienis di posko piket. Nomor seri ompreng dicatat untuk klaim retur ke SPPG.',
-        petugas_pelapor_id: null,
-        nama_petugas_pelapor: 'Siti Rahmawati, S.Pd',
-        status_penyelesaian: 'selesai',
-        dibuat_pada: new Date().toISOString(),
-        diperbarui_pada: new Date().toISOString(),
-      },
-    ];
-    setLocalItem(`mbg_incidents_${targetSchoolId}`, demoIncidents);
-    localItems = demoIncidents;
-  }
-
-  return localItems.filter((item) => {
-    if (filters?.startDate && item.tanggal < filters.startDate) return false;
-    if (filters?.endDate && item.tanggal > filters.endDate) return false;
-    if (filters?.kategori && filters.kategori !== 'semua' && item.kategori !== filters.kategori) return false;
-    if (filters?.severity && filters.severity !== 'semua' && item.tingkat_keparahan !== filters.severity) return false;
-    if (filters?.status && filters.status !== 'semua' && item.status_penyelesaian !== filters.status) return false;
-    return true;
-  });
 }
 
 export async function createIncidentReport(
   payload: Omit<IncidentReport, 'id' | 'dibuat_pada' | 'diperbarui_pada'>
 ): Promise<IncidentReport> {
-  const nowIso = new Date().toISOString();
   const targetSchoolId = getActiveSchoolIdFromStorage(payload.id_sekolah);
   const newId =
-    typeof crypto !== 'undefined' && crypto.randomUUID ? crypto.randomUUID() : `inc-${Date.now()}`;
+    typeof crypto !== 'undefined' && crypto.randomUUID
+      ? crypto.randomUUID()
+      : `00000000-0000-4000-8000-${Date.now().toString(16).padStart(12, '0')}`;
 
-  const record: IncidentReport = {
-    ...payload,
-    id: newId,
-    id_sekolah: targetSchoolId,
-    dibuat_pada: nowIso,
-    diperbarui_pada: nowIso,
-  };
+  const { data, error } = await supabase
+    .from('incident_reports')
+    .insert({
+      id: newId,
+      id_sekolah: targetSchoolId,
+      id_uji: payload.id_uji || null,
+      tanggal: payload.tanggal,
+      waktu_kejadian: payload.waktu_kejadian,
+      judul_kejadian: payload.judul_kejadian,
+      kategori: payload.kategori,
+      tingkat_keparahan: payload.tingkat_keparahan,
+      deskripsi: payload.deskripsi,
+      tindak_lanjut: payload.tindak_lanjut || null,
+      petugas_pelapor_id: payload.petugas_pelapor_id || null,
+      nama_petugas_pelapor: payload.nama_petugas_pelapor || null,
+      status_penyelesaian: payload.status_penyelesaian,
+    })
+    .select()
+    .single();
 
-  try {
-    const { data, error } = await supabase
-      .from('incident_reports')
-      .insert({
-        id: newId,
-        id_sekolah: targetSchoolId,
-        id_uji: payload.id_uji || null,
-        tanggal: payload.tanggal,
-        waktu_kejadian: payload.waktu_kejadian,
-        judul_kejadian: payload.judul_kejadian,
-        kategori: payload.kategori,
-        tingkat_keparahan: payload.tingkat_keparahan,
-        deskripsi: payload.deskripsi,
-        tindak_lanjut: payload.tindak_lanjut || null,
-        petugas_pelapor_id: payload.petugas_pelapor_id || null,
-        nama_petugas_pelapor: payload.nama_petugas_pelapor || null,
-        status_penyelesaian: payload.status_penyelesaian,
-      })
-      .select()
-      .maybeSingle();
-
-    if (!error && data) {
-      record.id = data.id;
-    }
-  } catch (err) {
-    console.warn('Supabase createIncidentReport notice:', err);
+  if (error || !data) {
+    throw new Error(error?.message || 'Gagal menyimpan catatan kejadian khusus ke Supabase.');
   }
 
-  // Local storage caching
-  const key = `mbg_incidents_${targetSchoolId}`;
-  const existing = getLocalItem<IncidentReport[]>(key, []);
-  setLocalItem(key, [record, ...existing]);
-
-  const allKey = 'mbg_incidents_all';
-  const allExisting = getLocalItem<IncidentReport[]>(allKey, []);
-  setLocalItem(allKey, [record, ...allExisting.filter((i) => i.id !== record.id)]);
-
+  const record = data as IncidentReport;
   logActivity(
     'create_incident_report',
     'incident_reports',
@@ -3307,70 +2777,27 @@ export async function updateIncidentReport(
   payload: Partial<IncidentReport>
 ): Promise<IncidentReport> {
   const nowIso = new Date().toISOString();
-  let updatedRecord: IncidentReport | null = null;
 
-  try {
-    const { data, error } = await supabase
-      .from('incident_reports')
-      .update({
-        ...payload,
-        diperbarui_pada: nowIso,
-      })
-      .eq('id', id)
-      .select()
-      .maybeSingle();
+  const { data, error } = await supabase
+    .from('incident_reports')
+    .update({
+      ...payload,
+      diperbarui_pada: nowIso,
+    })
+    .eq('id', id)
+    .select()
+    .single();
 
-    if (!error && data) {
-      updatedRecord = data as IncidentReport;
-    }
-  } catch (err) {
-    console.warn('Supabase updateIncidentReport notice:', err);
+  if (error || !data) {
+    throw new Error(error?.message || 'Gagal memperbarui catatan kejadian khusus di Supabase.');
   }
 
-  // Fallback to local storage update
-  const allKey = 'mbg_incidents_all';
-  const allItems = getLocalItem<IncidentReport[]>(allKey, []);
-  const targetItem = allItems.find((i) => i.id === id);
-  if (!updatedRecord) {
-    if (targetItem) {
-      updatedRecord = { ...targetItem, ...payload, diperbarui_pada: nowIso };
-    } else {
-      updatedRecord = {
-        id,
-        id_sekolah: payload.id_sekolah || SEED_SCHOOL.id,
-        tanggal: payload.tanggal || getJakartaDateString(),
-        waktu_kejadian: payload.waktu_kejadian || '10:00:00',
-        judul_kejadian: payload.judul_kejadian || 'Kejadian MBG',
-        kategori: payload.kategori || 'lainnya',
-        tingkat_keparahan: payload.tingkat_keparahan || 'sedang',
-        deskripsi: payload.deskripsi || '',
-        tindak_lanjut: payload.tindak_lanjut || null,
-        petugas_pelapor_id: payload.petugas_pelapor_id || null,
-        nama_petugas_pelapor: payload.nama_petugas_pelapor || null,
-        status_penyelesaian: payload.status_penyelesaian || 'menunggu',
-        dibuat_pada: nowIso,
-        diperbarui_pada: nowIso,
-        ...payload,
-      };
-    }
-  }
-
-  const schoolKey = `mbg_incidents_${updatedRecord.id_sekolah}`;
-  const schoolItems = getLocalItem<IncidentReport[]>(schoolKey, []);
-  setLocalItem(
-    schoolKey,
-    schoolItems.map((i) => (i.id === id ? updatedRecord! : i))
-  );
-  setLocalItem(
-    allKey,
-    allItems.map((i) => (i.id === id ? updatedRecord! : i))
-  );
-
+  const updatedRecord = data as IncidentReport;
   logActivity(
     'update_incident_report',
     'incident_reports',
     id,
-    targetItem,
+    null,
     updatedRecord,
     payload.petugas_pelapor_id || null
   );
@@ -3383,30 +2810,12 @@ export async function updateIncidentReport(
 }
 
 export async function deleteIncidentReport(id: string): Promise<boolean> {
-  try {
-    const { error } = await supabase.from('incident_reports').delete().eq('id', id);
-    if (error) console.warn('Supabase deleteIncidentReport notice:', error.message);
-  } catch (err) {
-    console.warn('deleteIncidentReport exception:', err);
+  const { error } = await supabase.from('incident_reports').delete().eq('id', id);
+  if (error) {
+    throw new Error(error.message || 'Gagal menghapus catatan kejadian khusus di Supabase.');
   }
 
-  const allKey = 'mbg_incidents_all';
-  const allItems = getLocalItem<IncidentReport[]>(allKey, []);
-  const target = allItems.find((i) => i.id === id);
-  setLocalItem(
-    allKey,
-    allItems.filter((i) => i.id !== id)
-  );
-
-  if (target) {
-    const schoolKey = `mbg_incidents_${target.id_sekolah}`;
-    const schoolItems = getLocalItem<IncidentReport[]>(schoolKey, []);
-    setLocalItem(
-      schoolKey,
-      schoolItems.filter((i) => i.id !== id)
-    );
-    logActivity('delete_incident_report', 'incident_reports', id, target, null, null);
-  }
+  logActivity('delete_incident_report', 'incident_reports', id, null, null, null);
 
   if (typeof window !== 'undefined') {
     window.dispatchEvent(new CustomEvent('mbg-incidents-updated', { detail: { id, deleted: true } }));

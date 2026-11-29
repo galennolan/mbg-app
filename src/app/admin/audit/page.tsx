@@ -20,37 +20,22 @@ export default function AuditLogPage() {
   const loadLogs = async () => {
     setLoading(true);
     try {
-      let localList: RiwayatAktivitas[] = [];
-      if (typeof window !== 'undefined') {
-        try {
-          const raw = localStorage.getItem('mbg_audit_logs');
-          if (raw) localList = JSON.parse(raw);
-        } catch {
-          // ignore
-        }
-      }
-
-      const { data } = await supabase
+      const { data, error } = await supabase
         .from('riwayat_aktivitas')
         .select('*, pengguna:pengguna_id(id, nama, email)')
         .order('waktu_aktivitas', { ascending: false })
         .limit(100);
 
-      const dbList = (data as any as RiwayatAktivitas[]) || [];
-      const combined = [...localList, ...dbList];
-      const seen = new Set<string>();
-      const unique = combined.filter((item) => {
-        const key = `${item.aktivitas}|${item.waktu_aktivitas}`;
-        if (seen.has(key)) return false;
-        seen.add(key);
-        return true;
-      });
-      unique.sort(
-        (a, b) => new Date(b.waktu_aktivitas).getTime() - new Date(a.waktu_aktivitas).getTime()
-      );
-      setLogs(unique);
+      if (error) {
+        console.error('Supabase audit logs error:', error.message);
+        setLogs([]);
+        return;
+      }
+
+      setLogs((data as any as RiwayatAktivitas[]) || []);
     } catch (err) {
       console.error(err);
+      setLogs([]);
     } finally {
       setLoading(false);
     }

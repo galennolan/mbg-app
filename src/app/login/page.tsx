@@ -324,48 +324,6 @@ export default function LoginPage() {
                   Masuk Portal Siswa
                 </Button>
               </form>
-
-              {/* Quick Demo Student Accounts */}
-              <div className="pt-4 border-t border-slate-200 space-y-2">
-                <span className="text-[11px] font-bold text-slate-500 uppercase tracking-wider flex items-center justify-center gap-1">
-                  Akun Siswa Demo (1-Klik Masuk)
-                </span>
-                <div className="grid grid-cols-1 gap-2">
-                  <button
-                    type="button"
-                    onClick={() =>
-                      handleQuickStudentLogin('Alroy Theola Ardanta', '6281234567890')
-                    }
-                    className="micro-tap w-full min-h-[48px] py-2.5 px-3 text-left text-xs bg-cyan-50/70 hover:bg-cyan-100/80 text-slate-800 rounded-xl border border-cyan-200 transition flex items-center justify-between"
-                  >
-                    <div>
-                      <span className="font-black block text-brand-navy">
-                        Alroy Theola Ardanta (XII RPL 1)
-                      </span>
-                      <span className="text-[10px] text-slate-600 font-mono">
-                        HP: 6281234567890 • Perwakilan Kelas
-                      </span>
-                    </div>
-                    <ArrowRight className="w-3.5 h-3.5 text-cyan-700" />
-                  </button>
-
-                  <button
-                    type="button"
-                    onClick={() => handleQuickStudentLogin('Olivia Zahra', '6281234567898')}
-                    className="micro-tap w-full min-h-[48px] py-2.5 px-3 text-left text-xs bg-slate-50 hover:bg-slate-100 text-slate-800 rounded-xl border border-slate-200 transition flex items-center justify-between"
-                  >
-                    <div>
-                      <span className="font-black block text-brand-navy">
-                        Olivia Zahra (XII TKJ 1)
-                      </span>
-                      <span className="text-[10px] text-slate-600 font-mono">
-                        HP: 6281234567898 • Perwakilan Kelas
-                      </span>
-                    </div>
-                    <ArrowRight className="w-3.5 h-3.5 text-slate-500" />
-                  </button>
-                </div>
-              </div>
             </>
           )}
 

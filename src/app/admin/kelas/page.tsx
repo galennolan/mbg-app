@@ -301,72 +301,8 @@ export default function ManajemenKelasPage() {
             });
           }
         }
-      } catch {
-        // Abaikan jika offline / tabel belum ada
-      }
-
-      // 2. Cek dari LocalStorage `mbg_imported_students`
-      if (typeof window !== 'undefined') {
-        try {
-          const rawLocal = localStorage.getItem('mbg_imported_students');
-          const localImported = rawLocal ? JSON.parse(rawLocal) : [];
-          for (const item of localImported) {
-            if (item.id_kelas === targetClass.id || item.nama_kelas === targetClass.nama_kelas) {
-              const normPhone = normalizePhone628(item.no_hp || '');
-              const key = `${String(item.nama_lengkap).toLowerCase()}|${normPhone}`;
-              if (!mergedMap.has(key)) {
-                mergedMap.set(key, {
-                  id: item.nisn || item.id,
-                  nisn: item.nisn,
-                  nama: item.nama_lengkap,
-                  nama_lengkap: item.nama_lengkap,
-                  id_kelas: targetClass.id,
-                  kelas_id: targetClass.id,
-                  no_hp: normPhone,
-                  email: item.email || null,
-                  jurusan: targetClass.jurusan || 'RPL',
-                  alergi_makanan: item.alergi_makanan || null,
-                  is_perwakilan_kelas: !!item.is_perwakilan_kelas,
-                  lead_score: item.lead_score || 0,
-                  lead_status: item.lead_status || 'COLD',
-                  status_aktif: item.status_aktif !== false,
-                  dibuat_pada: '',
-                  diperbarui_pada: '',
-                });
-              }
-            }
-          }
-        } catch {
-          // ignore
-        }
-      }
-
-      // 3. Cek dari SEED_STUDENTS
-      for (const seed of SEED_STUDENTS) {
-        if (seed.id_kelas === targetClass.id || seed.nama_kelas === targetClass.nama_kelas) {
-          const phone = SEED_STUDENT_PHONES[seed.nisn] || `62812000${seed.nisn.slice(-5)}`;
-          const key = `${seed.nama_lengkap.toLowerCase()}|${phone}`;
-          if (!mergedMap.has(key)) {
-            mergedMap.set(key, {
-              id: seed.nisn,
-              nisn: seed.nisn,
-              nama: seed.nama_lengkap,
-              nama_lengkap: seed.nama_lengkap,
-              id_kelas: targetClass.id,
-              kelas_id: targetClass.id,
-              no_hp: phone,
-              email: null,
-              jurusan: seed.jurusan || targetClass.jurusan,
-              alergi_makanan: seed.alergi_makanan,
-              is_perwakilan_kelas: seed.is_perwakilan_kelas,
-              lead_score: 0,
-              lead_status: 'COLD',
-              status_aktif: true,
-              dibuat_pada: '',
-              diperbarui_pada: '',
-            });
-          }
-        }
+      } catch (err) {
+        console.error('Supabase loadClassStudents error:', err);
       }
 
       setClassStudents(Array.from(mergedMap.values()));

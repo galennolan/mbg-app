@@ -54,7 +54,7 @@ export default function StudentPortalPage() {
   const notify = useNotify();
   const [loading, setLoading] = useState(true);
   const [session, setSession] = useState<OrganolepticTest | null>(null);
-  const [classes, setClasses] = useState<Kelas[]>(SEED_CLASSES as any);
+  const [classes, setClasses] = useState<Kelas[]>([]);
   const [activeCampaigns, setActiveCampaigns] = useState<CrmCampaign[]>([]);
 
   // Verification step state
@@ -72,7 +72,7 @@ export default function StudentPortalPage() {
   const videoRef = useRef<HTMLVideoElement>(null);
 
   // Step 2: Class & Checklist state
-  const [selectedClassId, setSelectedClassId] = useState<string>(SEED_CLASSES[0]?.id || '');
+  const [selectedClassId, setSelectedClassId] = useState<string>('');
   const [roster, setRoster] = useState<StudentRecord[]>([]);
   const [selectedNisns, setSelectedNisns] = useState<Set<string>>(new Set());
   const [searchRoster, setSearchRoster] = useState('');
@@ -109,7 +109,7 @@ export default function StudentPortalPage() {
       const sess = await getTodayOrganolepticSession();
       setSession(sess);
 
-      // Fetch classes for this session's school if connected to Supabase
+      // Fetch real classes from Supabase
       try {
         const { data: classData } = await supabase
           .from('classes')
@@ -120,14 +120,15 @@ export default function StudentPortalPage() {
           setClasses(classData as any);
           if (!selectedClassId) setSelectedClassId(classData[0].id);
         } else {
-          setClasses(SEED_CLASSES as any);
+          setClasses([]);
         }
       } catch (e) {
-        setClasses(SEED_CLASSES as any);
+        console.error('Error loading classes:', e);
+        setClasses([]);
       }
     } catch (e) {
       console.error('Error loading session:', e);
-      setClasses(SEED_CLASSES as any);
+      setClasses([]);
     } finally {
       setLoading(false);
     }

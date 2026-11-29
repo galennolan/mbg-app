@@ -113,54 +113,6 @@ export default function StudentLoginPage() {
           </Button>
         </form>
 
-        {/* Quick Demo Student Accounts */}
-        <div className="pt-4 border-t border-slate-200 space-y-2.5">
-          <p className="text-[11px] font-bold text-slate-500 uppercase tracking-wider text-center">
-            Akun Siswa Terdaftar (1-Klik Isi Otomatis)
-          </p>
-          <div className="grid grid-cols-1 gap-2">
-            <button
-              type="button"
-              onClick={() => {
-                setStudentName('Alroy Theola Ardanta');
-                setStudentPhone('6281234567890');
-                setError('');
-              }}
-              className="micro-tap min-h-[44px] text-left p-2.5 rounded-xl bg-slate-50 hover:bg-blue-50 border border-slate-200 hover:border-blue-200 transition flex items-center justify-between"
-            >
-              <div>
-                <p className="text-xs font-bold text-slate-800">
-                  Alroy Theola Ardanta (Ketua Kelas XII RPL 1)
-                </p>
-                <p className="text-[11px] text-slate-600 font-mono">HP: 6281234567890</p>
-              </div>
-              <span className="text-[10px] font-bold bg-blue-100 text-brand-blue px-2 py-0.5 rounded-full">
-                Pilih
-              </span>
-            </button>
-
-            <button
-              type="button"
-              onClick={() => {
-                setStudentName('Joko Prabowo');
-                setStudentPhone('6281234567896');
-                setError('');
-              }}
-              className="micro-tap min-h-[44px] text-left p-2.5 rounded-xl bg-slate-50 hover:bg-blue-50 border border-slate-200 hover:border-blue-200 transition flex items-center justify-between"
-            >
-              <div>
-                <p className="text-xs font-bold text-slate-800">
-                  Joko Prabowo (Ketua Kelas XII RPL 2)
-                </p>
-                <p className="text-[11px] text-slate-600 font-mono">HP: 6281234567896</p>
-              </div>
-              <span className="text-[10px] font-bold bg-blue-100 text-brand-blue px-2 py-0.5 rounded-full">
-                Pilih
-              </span>
-            </button>
-          </div>
-        </div>
-
         {/* Guest Mode & Staff Login Links */}
         <div className="pt-3 border-t border-slate-200 space-y-2.5">
           <Link

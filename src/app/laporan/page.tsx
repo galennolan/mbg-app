@@ -117,7 +117,7 @@ export default function LaporanPage() {
       }));
       setKelasList(mappedClasses as any);
 
-      const allRosterLists = await Promise.all(SEED_CLASSES.map((cls) => getClassRoster(cls.id)));
+      const allRosterLists = await Promise.all(mappedClasses.map((cls) => getClassRoster(cls.id)));
       const allRoster = allRosterLists.flat();
       const synthReceipts = allRoster.map((st) => ({
         id: `rec-${st.nisn}`,
