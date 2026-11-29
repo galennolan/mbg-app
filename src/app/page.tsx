@@ -748,11 +748,8 @@ export default function StudentPortalPage() {
 
       {/* Standardized PageHeader (R-09, R-10) */}
       <PageHeader
-        title="Klaim Penerimaan MBG (FR-3.1, FR-3.2)"
-        subtitle={`Verifikasi Master QR atau PIN Harian dari Guru PIC MBG (${formatIndonesianDate(
-          getJakartaDateString()
-        )}), lalu konfirmasi daftar siswa yang hadir mengambil makanan.`}
-        badgeText="PWA SISWA & PERWAKILAN KELAS"
+        title="Klaim Penerimaan MBG"
+        badgeText={formatIndonesianDate(getJakartaDateString())}
       >
         <div className="flex items-center gap-2.5">
           <Button
@@ -794,10 +791,6 @@ export default function StudentPortalPage() {
               <h2 className="text-lg font-black text-slate-900">
                 Verifikasi Lokasi & Hak Ambil MBG
               </h2>
-              <p className="text-xs text-slate-600 max-w-md mx-auto">
-                Scan Master QR Code di meja Guru PIC MBG atau masukkan 4-digit PIN harian sebagai fallback
-                jika kamera buram atau tidak tersedia.
-              </p>
             </div>
 
             {/* Mode Switcher Tabs */}
@@ -1294,7 +1287,6 @@ export default function StudentPortalPage() {
         isOpen={showGuestModal}
         onClose={() => setShowGuestModal(false)}
         title="Verifikasi Identitas Siswa (Guest Mode)"
-        description="Tanpa perlu login akun, masukkan Nama Lengkap & Nomor HP (628xxx) sebagai bukti serah terima porsi MBG."
         size="sm"
       >
         <form onSubmit={handleConfirmGuestIdentity} className="space-y-4">

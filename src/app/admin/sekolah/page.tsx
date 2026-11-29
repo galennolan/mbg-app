@@ -177,8 +177,7 @@ export default function ManajemenSekolahPage() {
     <ProtectedRoute allowedRoles={['super_admin', 'admin']}>
       <div className="space-y-6 pb-16">
         <PageHeader
-          title="Manajemen Sekolah Mitra (SaaS Multi-Tenant)"
-          subtitle="Kelola daftar sekolah penerima manfaat MBG, identitas Kepala Sekolah, dan SPPG Mitra penyedia katering."
+          title="Manajemen Sekolah Mitra"
           badgeText="MASTER MENU • SUPER ADMIN"
         >
           <Button
@@ -204,6 +203,10 @@ export default function ManajemenSekolahPage() {
             <div className="col-span-full micro-card rounded-2xl p-12 text-center text-sm text-slate-500">
               <div className="w-8 h-8 border-4 border-brand-blue border-t-transparent rounded-full animate-spin mx-auto mb-2" />
               Memuat daftar sekolah mitra...
+            </div>
+          ) : schools.length === 0 ? (
+            <div className="col-span-full micro-card rounded-2xl p-12 text-center text-sm text-slate-500">
+              Belum ada data sekolah.
             </div>
           ) : (
             schools.map((school) => {
@@ -327,7 +330,6 @@ export default function ManajemenSekolahPage() {
             resetForm();
           }}
           title={editingSchool ? 'Edit Data Sekolah Mitra' : 'Tambah Sekolah Mitra Baru'}
-          description="Data sekolah digunakan untuk isolasi multi-tenant (id_sekolah) dan kop berita acara BGN."
           size="md"
         >
           <form onSubmit={handleSave} className="space-y-4">

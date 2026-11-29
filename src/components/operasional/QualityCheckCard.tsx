@@ -112,11 +112,8 @@ export function QualityCheckCard({
           </div>
           <div>
             <h3 id="quality-check-title" className="text-sm sm:text-base font-black text-brand-navy tracking-tight">
-              Uji Organoleptik & QC Cepat (FR-2.2)
+              Pemeriksaan Kualitas Pangan (QC)
             </h3>
-            <p className="text-xs text-slate-600">
-              Pemeriksaan 4 parameter keamanan pangan sebelum MBG didistribusikan.
-            </p>
           </div>
         </div>
 
@@ -207,7 +204,7 @@ export function QualityCheckCard({
                   Foto Sampel Makanan
                 </p>
                 <p className="text-[11px] text-slate-600 truncate">
-                  {photoUrl ? 'Foto sampel tersimpan' : 'Dokumentasi fisik menu MBG hari ini'}
+                  {photoUrl ? 'Tersimpan' : 'Belum ada foto'}
                 </p>
               </div>
             </div>
@@ -247,8 +244,7 @@ export function QualityCheckCard({
             required
             onChange={onSampleStoredChange}
             error={sampleError}
-            label="1 Porsi Sampel Bank Makanan Disimpan (SOP 2x24 Jam)"
-            description="Disimpan di kulkas transit untuk uji laboratorium bila terjadi keadaan darurat."
+            label="1 Porsi Sampel Bank Makanan Disimpan (2x24 Jam)"
           />
 
           <div className="flex flex-wrap items-center justify-between gap-2 pt-1">

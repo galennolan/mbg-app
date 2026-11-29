@@ -152,10 +152,10 @@ export default function LoginPage() {
 
   return (
     <div className="max-w-md mx-auto py-6 sm:py-10 px-4">
-      <div className="bg-white rounded-3xl shadow-elevated border border-slate-200 overflow-hidden">
+      <div className="bg-white rounded-3xl shadow-[0_12px_32px_-4px_rgba(8,37,82,0.18)] border border-sky-300/35 overflow-hidden">
         {/* Top Header */}
-        <div className="bg-brand-navy p-6 sm:p-8 text-center text-white">
-          <div className="w-14 h-14 rounded-2xl bg-brand-blue flex items-center justify-center mx-auto mb-3 shadow-md">
+        <div className="bg-gradient-to-r from-[#082552] via-[#0D3B7A] to-[#1565C0] p-6 sm:p-8 text-center text-white border-b border-sky-300/25">
+          <div className="w-14 h-14 rounded-2xl bg-gradient-to-tr from-[#0D47A1] via-[#1E88E5] to-[#38A3F8] border border-sky-200/40 shadow-[0_4px_14px_rgba(56,189,248,0.35)] flex items-center justify-center mx-auto mb-3">
             {loginMode === 'staff' ? (
               <Utensils className="w-7 h-7 text-white" />
             ) : (
@@ -165,14 +165,9 @@ export default function LoginPage() {
           <h1 className="text-xl sm:text-2xl font-black tracking-tight">
             {loginMode === 'staff' ? 'Portal Login Petugas' : 'Portal Login Siswa'}
           </h1>
-          <p className="text-xs text-sky-200 mt-1">
-            {loginMode === 'staff'
-              ? 'Akses Operasional Guru PIC MBG, Kepala Sekolah & Super Admin'
-              : 'Masuk dengan Nama Lengkap & Nomor WhatsApp (628xxx)'}
-          </p>
 
           {/* Dual-Mode Segmented Tab Switcher */}
-          <div className="mt-5 grid grid-cols-2 p-1.5 rounded-xl bg-slate-950/60 border border-white/15">
+          <div className="mt-5 grid grid-cols-2 p-1.5 rounded-xl bg-[#061C3F]/75 border border-sky-300/25">
             <button
               type="button"
               onClick={() => {
@@ -181,8 +176,8 @@ export default function LoginPage() {
                 setInfoMsg('');
               }}
               className={`micro-tap min-h-[42px] flex items-center justify-center gap-2 py-2 px-3 rounded-lg text-xs font-black transition ${loginMode === 'staff'
-                ? 'bg-brand-blue text-white shadow-sm'
-                : 'text-sky-200/80 hover:text-white hover:bg-white/5'
+                ? 'bg-gradient-to-r from-[#1565C0] via-[#1E88E5] to-[#2998F2] text-white border border-sky-300/50 shadow-[0_4px_12px_rgba(30,136,229,0.4)]'
+                : 'text-sky-200/80 hover:text-white hover:bg-white/10'
                 }`}
             >
               <ShieldCheck className="w-4 h-4" />
@@ -197,8 +192,8 @@ export default function LoginPage() {
                 setInfoMsg('');
               }}
               className={`micro-tap min-h-[42px] flex items-center justify-center gap-2 py-2 px-3 rounded-lg text-xs font-black transition ${loginMode === 'student'
-                ? 'bg-brand-blue text-white shadow-sm'
-                : 'text-sky-200/80 hover:text-white hover:bg-white/5'
+                ? 'bg-gradient-to-r from-[#1565C0] via-[#1E88E5] to-[#2998F2] text-white border border-sky-300/50 shadow-[0_4px_12px_rgba(30,136,229,0.4)]'
+                : 'text-sky-200/80 hover:text-white hover:bg-white/10'
                 }`}
             >
               <GraduationCap className="w-4 h-4" />
@@ -258,6 +253,7 @@ export default function LoginPage() {
                   loading={loading}
                   fullWidth
                   size="lg"
+                  className="bg-gradient-to-r from-[#082552] via-[#0D3B7A] to-[#1565C0] hover:from-[#0D3B7A] hover:via-[#1565C0] hover:to-[#1E88E5] border border-sky-300/30 shadow-[0_8px_20px_-4px_rgba(13,71,161,0.45)]"
                   rightIcon={<ArrowRight className="w-4 h-4" />}
                 >
                   Masuk Sebagai Petugas
@@ -322,6 +318,7 @@ export default function LoginPage() {
                   loading={loading}
                   fullWidth
                   size="lg"
+                  className="bg-gradient-to-r from-[#082552] via-[#0D3B7A] to-[#1565C0] hover:from-[#0D3B7A] hover:via-[#1565C0] hover:to-[#1E88E5] border border-sky-300/30 shadow-[0_8px_20px_-4px_rgba(13,71,161,0.45)]"
                   rightIcon={<ArrowRight className="w-4 h-4" />}
                 >
                   Masuk Portal Siswa

@@ -641,7 +641,6 @@ export default function LaporanPage() {
         <div>
           <PageHeader
             title="Laporan Distribusi MBG"
-            subtitle="Rekap harian, per siswa, per kelas, serta ekspor format Excel, CSV, dan cetak PDF."
             badgeText="LAPORAN & REKAPITULASI"
           >
             <div className="flex flex-wrap items-center gap-2.5">
@@ -1427,7 +1426,6 @@ export default function LaporanPage() {
         isOpen={!!editingClass}
         onClose={() => setEditingClass(null)}
         title={`Koreksi Rekapitulasi ${editingClass?.nama_kelas || ''}`}
-        description="Perubahan akan dicatat ke Audit Log dengan label CORRECTION_BY_KEPSEK."
         size="sm"
       >
         {editingClass && (

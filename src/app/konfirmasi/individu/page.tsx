@@ -105,8 +105,7 @@ export default function KonfirmasiIndividuPage() {
     <ProtectedRoute allowedRoles={['guru_piket', 'kepala_sekolah', 'super_admin', 'admin', 'guru']}>
       <div className="space-y-6 pb-16">
         <PageHeader
-        title="Klaim Susulan & Individu (FR-3.2)"
-        subtitle="Verifikasi penerimaan mandiri untuk siswa yang terlambat atau mengambil porsi susulan."
+        title="Klaim Susulan & Individu"
         badgeText="STAFF MODE"
       />
 

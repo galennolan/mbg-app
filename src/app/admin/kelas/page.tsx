@@ -551,7 +551,6 @@ export default function ManajemenKelasPage() {
       <div className="space-y-6 pb-16">
         <PageHeader
           title="Manajemen Kelas & Jurusan"
-          description={`Sekolah Aktif: ${currentSchool.nama_sekolah} (NPSN: ${currentSchool.npsn}) • Kelola rombongan belajar, kompetensi keahlian, dan kuota siswa penerima MBG.`}
           badgeText="MASTER DATA KELAS"
           icon={<Building2 className="w-6 h-6" />}
         >
@@ -895,7 +894,6 @@ export default function ManajemenKelasPage() {
             resetForm();
           }}
           title={editingKelas ? 'Edit Data Kelas' : 'Tambah Kelas Baru'}
-          description={`Otomatis terikat ke sekolah: ${currentSchool.nama_sekolah}`}
           size="md"
         >
           <form onSubmit={handleSave} className="space-y-4">
@@ -992,7 +990,6 @@ export default function ManajemenKelasPage() {
           isOpen={!!selectedClassForStudents && !showAddStudentModal && !showImportModal}
           onClose={() => setSelectedClassForStudents(null)}
           title={`Daftar Siswa • ${selectedClassForStudents?.nama_kelas || ''}`}
-          description={`Rombel ${selectedClassForStudents?.jurusan} • Sekolah: ${currentSchool.nama_sekolah}`}
           size="lg"
         >
           <div className="space-y-4">
@@ -1133,7 +1130,6 @@ export default function ManajemenKelasPage() {
           isOpen={showAddStudentModal}
           onClose={() => setShowAddStudentModal(false)}
           title={`Tambah Siswa • ${selectedClassForStudents?.nama_kelas || ''}`}
-          description="Siswa baru akan langsung terdaftar di kelas ini dan akun WhatsApp aktif otomatis."
           size="sm"
         >
           <form onSubmit={handleSaveSingleStudent} className="space-y-4">
@@ -1198,7 +1194,6 @@ export default function ManajemenKelasPage() {
             setImportMessage('');
           }}
           title={`Import Excel Siswa • ${selectedClassForStudents?.nama_kelas || ''}`}
-          description={`Upload file excel (.xlsx/.csv) khusus untuk kelas ${selectedClassForStudents?.nama_kelas}`}
           size="md"
         >
           <div className="space-y-4">

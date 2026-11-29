@@ -200,8 +200,7 @@ export default function CampaignManagerPage() {
     <ProtectedRoute allowedRoles={['super_admin', 'admin']}>
       <div className="space-y-6 pb-16">
         <PageHeader
-          title="Master Menu & Campaign Manager (Marcomm UBSI)"
-          subtitle="Kelola banner iklan beasiswa di HP siswa, targeting jurusan, link WhatsApp PMB, dan sinkronisasi Dapodik."
+          title="Campaign Manager (Marcomm UBSI)"
           badgeText="SUPER ADMIN • MARCOMM UBSI"
         >
           <div className="flex flex-wrap items-center gap-2">
@@ -291,7 +290,12 @@ export default function CampaignManagerPage() {
 
         {/* Campaign List Grid */}
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
-          {campaigns.map((camp) => {
+          {campaigns.length === 0 ? (
+            <div className="col-span-full micro-card rounded-2xl p-12 text-center text-sm text-slate-500">
+              Belum ada kampanye.
+            </div>
+          ) : (
+          campaigns.map((camp) => {
             const isActive = camp.status_aktif !== false;
             return (
               <div
@@ -429,7 +433,8 @@ export default function CampaignManagerPage() {
                 </div>
               </div>
             );
-          })}
+          })
+          )}
         </div>
 
         {/* Create / Edit Campaign Modal */}
@@ -437,7 +442,6 @@ export default function CampaignManagerPage() {
           isOpen={showModal}
           onClose={() => setShowModal(false)}
           title={editingId ? 'Edit Campaign Marcomm UBSI' : 'Buat Campaign Marcomm UBSI Baru'}
-          description="Atur konten promosi beasiswa yang tampil otomatis saat siswa selesai mengonfirmasi MBG."
           size="md"
         >
           <form onSubmit={handleSaveCampaign} className="space-y-4">

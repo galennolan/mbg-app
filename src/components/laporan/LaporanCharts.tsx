@@ -92,9 +92,6 @@ export function LaporanCharts({
                 <h3 className="text-sm font-black text-slate-900">
                   Komparasi Serapan Porsi per Kelas
                 </h3>
-                <p className="text-[11px] text-slate-500">
-                  Perbandingan porsi diterima (hadir) vs tidak hadir dengan benchmark rata-rata sekolah ({persentaseSekolah}%)
-                </p>
               </div>
             </div>
 
@@ -200,11 +197,6 @@ export function LaporanCharts({
               })
             )}
           </div>
-
-          <div className="pt-2 border-t border-slate-100 text-[11px] text-slate-500 flex items-center justify-between">
-            <span>Garis putus-putus biru tua menandakan target benchmark serapan rata-rata sekolah.</span>
-            <span className="font-semibold text-emerald-700">Komparasi Hadir vs Absen</span>
-          </div>
         </div>
 
         {/* ROW 2: Evaluasi QC, Food Waste, dan Kepatuhan Waktu SPPG */}
@@ -221,9 +213,6 @@ export function LaporanCharts({
                     <h3 className="text-sm font-black text-slate-900">
                       Evaluasi Kelayakan & Potensi Sisa Makanan
                     </h3>
-                    <p className="text-[11px] text-slate-500">
-                      Analisis food waste harian dari sisa porsi yang tidak diambil
-                    </p>
                   </div>
                 </div>
                 <span className="text-[10px] font-bold uppercase px-2.5 py-1 rounded-full bg-rose-50 text-rose-800 border border-rose-200">
@@ -295,9 +284,6 @@ export function LaporanCharts({
                   </div>
                   <div>
                     <h3 className="text-sm font-black text-slate-900">Kepatuhan Waktu Tiba SPPG</h3>
-                    <p className="text-[11px] text-slate-500">
-                      Standar tiba sebelum pukul 10:30 WIB
-                    </p>
                   </div>
                 </div>
                 <span

@@ -226,10 +226,7 @@ export default function DashboardPage() {
       <div className="space-y-6 pb-16">
       {/* Top Page Header */}
       <PageHeader
-        title="Live Monitoring Distribusi MBG (FR-4.1)"
-        subtitle={`${currentSchool.nama_sekolah} •NPSN: ${currentSchool.npsn} • Mitra: ${
-          currentSchool.nama_sppg_mitra || 'SPPG Mitra'
-        }`}
+        title="Monitoring Distribusi MBG"
         badgeText={currentDateTime}
       >
         <div className="flex flex-wrap items-center gap-2">
@@ -512,7 +509,12 @@ export default function DashboardPage() {
 
           <div className="micro-card rounded-2xl border-surface-border bg-surface-card shadow-elev-1 overflow-hidden flex flex-col max-h-[580px]">
             <div className="flex-1 overflow-y-auto divide-y divide-surface-border/60 scrollbar-thin">
-              {classes.map((cls) => {
+              {classes.length === 0 ? (
+                <div className="py-12 text-center text-sm text-text-secondary">
+                  Belum ada data kelas.
+                </div>
+              ) : (
+                classes.map((cls) => {
                 const isComplete = cls.jumlah_hadir >= cls.total_siswa && cls.total_siswa > 0;
                 const hasStarted = cls.jumlah_hadir > 0;
 
@@ -607,7 +609,8 @@ export default function DashboardPage() {
                     </div>
                   </div>
                 );
-              })}
+              })
+              )}
             </div>
           </div>
         </div>
@@ -680,11 +683,6 @@ export default function DashboardPage() {
                 </div>
               )}
             </div>
-            <div className="p-4 bg-surface-canvas/30 border-t border-surface-border/50 text-center">
-              <p className="text-[10px] font-black text-text-secondary uppercase tracking-[0.15em] opacity-50">
-                Pencatatan Otomatis via Blockchain-Node
-              </p>
-            </div>
           </div>
         </div>
       </div>
@@ -694,7 +692,6 @@ export default function DashboardPage() {
         isOpen={!!editingClass}
         onClose={() => setEditingClass(null)}
         title={`Koreksi Data Kelas ${editingClass?.nama_kelas || ''}`}
-        description="Hak koreksi pasca-operasional Kepala Sekolah. Setiap perubahan otomatis dicatat ke Audit Log (CORRECTION_BY_KEPSEK)."
         size="sm"
       >
         {editingClass && (

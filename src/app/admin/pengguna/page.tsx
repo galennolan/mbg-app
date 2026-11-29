@@ -294,7 +294,6 @@ export default function ManajemenPenggunaPage() {
       <div className="space-y-6 pb-16">
         <PageHeader
           title="Manajemen Guru & Petugas"
-          subtitle="Kelola akun Guru PIC MBG, Kepala Sekolah, dan homebase sekolah masing-masing."
           badgeText="ADMINISTRATOR"
         >
           <Button type="button" onClick={openCreateModal} leftIcon={<UserPlus className="w-4 h-4" />}>

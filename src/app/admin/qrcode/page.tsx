@@ -28,7 +28,6 @@ export default function AdminQRCodePage() {
       <div className="no-print">
         <PageHeader
           title="Poster & QR Code Siswa"
-          subtitle="Cetak poster statis untuk ditempel di kelas, mading, atau titik pembagian makanan."
           badgeText="PENGATURAN QR CODE"
         >
           <Button

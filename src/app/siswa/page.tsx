@@ -594,7 +594,6 @@ export default function DataSiswaPage() {
         {/* Header */}
       <PageHeader
         title="Manajemen Data Siswa"
-        subtitle="Daftar seluruh siswa terdaftar untuk konfirmasi Makan Bergizi Gratis."
         badgeText="DATA INDUK SEKOLAH"
       >
         <div className="flex flex-wrap items-center gap-2.5">

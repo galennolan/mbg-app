@@ -167,8 +167,7 @@ export default function KonfirmasiKelasPage() {
   return (
     <div className="space-y-6 pb-16">
       <PageHeader
-          title="Konfirmasi Kolektif Kelas (FR-3.2)"
-          subtitle="Checklist massal penerimaan MBG per kelas oleh Guru PIC MBG atau Wali Kelas."
+          title="Konfirmasi Kolektif Kelas"
           badgeText="STAFF MODE"
         >
           <div className="flex items-center gap-2">

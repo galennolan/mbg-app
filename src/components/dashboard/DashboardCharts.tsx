@@ -68,7 +68,6 @@ export function DashboardCharts({
               </div>
               <div>
                 <h3 className="text-sm font-black text-slate-900">Rasio Serapan &amp; Wadah</h3>
-                <p className="text-[11px] text-slate-500">Proporsi porsi &amp; status ompreng</p>
               </div>
             </div>
             <span className="text-[10px] font-bold uppercase px-2.5 py-0.5 rounded-full bg-emerald-50 text-emerald-800 border border-emerald-200">
@@ -210,9 +209,6 @@ export function DashboardCharts({
               </div>
               <div>
                 <h3 className="text-sm font-black text-slate-900">Komparasi Serapan &amp; Jam Puncak</h3>
-                <p className="text-[11px] text-slate-500">
-                  Performa serapan per jurusan, tingkat kelas, dan waktu klaim
-                </p>
               </div>
             </div>
 
@@ -260,10 +256,7 @@ export function DashboardCharts({
               <div className="py-10 text-center text-slate-400 space-y-1.5">
                 <Clock className="w-7 h-7 mx-auto text-slate-300" />
                 <p className="text-xs font-semibold text-slate-600">
-                  Belum ada log transaksi pengambilan hari ini
-                </p>
-                <p className="text-[11px] text-slate-400">
-                  Histogram aktif otomatis saat perwakilan kelas mulai memindai QR / PIN.
+                  Belum ada transaksi pengambilan hari ini
                 </p>
               </div>
             ) : (

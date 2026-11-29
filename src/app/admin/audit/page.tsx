@@ -72,7 +72,6 @@ export default function AuditLogPage() {
       <div className="space-y-6 pb-16">
         <PageHeader
         title="Log Riwayat Aktivitas Sistem"
-        subtitle="Penelusuran jejak perubahan data, kedatangan MBG, dan transaksi penerimaan."
         badgeText="AUDIT & KEAMANAN"
       >
         <Button

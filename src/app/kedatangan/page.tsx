@@ -488,8 +488,7 @@ export default function KedatanganMBGPage() {
       <div className="space-y-6 pb-16">
         {/* Page Header */}
         <PageHeader
-          title="Kedatangan MBG & Organoleptik (FR-2.1)"
-          subtitle="Verifikasi penerimaan SPPG, Uji Keamanan Pangan 2-Klik, dan Generate Master QR Token."
+          title="Kedatangan MBG & Organoleptik"
           badgeText="GURU PIC MBG"
         >
           <Button
@@ -614,9 +613,6 @@ export default function KedatanganMBGPage() {
                       Catatan Kejadian Khusus ({todayIncidents.length})
                     </h3>
                   </div>
-                  <p className="text-xs text-slate-500 mt-0.5">
-                    Pencatatan resmi insiden keterlambatan, ompreng rusak, kualitas makanan, atau alergi siswa.
-                  </p>
                 </div>
 
                 <Button
@@ -937,18 +933,6 @@ export default function KedatanganMBGPage() {
                 </div>
                 <div>
                   <h3 className="text-base font-black text-brand-navy">Menunggu Kedatangan MBG</h3>
-                  <p className="text-xs text-slate-600 mt-1 max-w-xs mx-auto leading-relaxed">
-                    Master QR Code dan PIN 4-Digit harian akan otomatis dibuat setelah Guru PIC MBG menekan
-                    tombol <strong>Lapor MBG Datang</strong>.
-                  </p>
-                </div>
-                <div className="rounded-2xl bg-slate-50 border border-slate-200 p-3.5 text-left space-y-1.5">
-                  <p className="text-xs font-bold text-slate-800">Prosedur Operasional (SOP):</p>
-                  <ol className="text-xs text-slate-600 space-y-1 list-decimal list-inside">
-                    <li>Periksa jam tiba & 4 parameter organoleptik makanan.</li>
-                    <li>Simpan 1 porsi sampel di kulkas sekolah (SOP 2x24 Jam).</li>
-                    <li>Tekan tombol konfirmasi untuk menerbitkan Master QR & PIN.</li>
-                  </ol>
                 </div>
               </div>
             )}
@@ -961,11 +945,8 @@ export default function KedatanganMBGPage() {
                 </div>
                 <div>
                   <h3 className="text-xs font-black text-brand-navy uppercase tracking-wider">
-                    Web Push Notification (FR-2.1)
+                    Notifikasi Push Siswa
                   </h3>
-                  <p className="text-xs text-slate-600">
-                    Siaran instan ke perangkat perwakilan siswa saat sesi dibuka.
-                  </p>
                 </div>
               </div>
               <div className="rounded-xl bg-slate-50 border border-slate-200 p-3.5 text-xs text-slate-800 flex items-start gap-2.5">
@@ -1058,7 +1039,6 @@ export default function KedatanganMBGPage() {
           isOpen={showSppgModal}
           onClose={() => setShowSppgModal(false)}
           title="Ubah Nama Mitra Penyedia MBG (SPPG)"
-          description="Sesuaikan nama mitra SPPG yang bertugas mengirimkan MBG pada sesi hari ini."
           size="md"
         >
           <form onSubmit={handleSaveSppg} className="space-y-4">
@@ -1074,10 +1054,9 @@ export default function KedatanganMBGPage() {
 
             <ModalCheckbox
               id="update-default-sppg"
-              label="Terapkan juga sebagai mitra default sekolah ini"
+              label="Terapkan sebagai mitra default sekolah"
               checked={updateAsDefaultSchool}
               onChange={(checked) => setUpdateAsDefaultSchool(checked)}
-              description="Jika dicentang, nama mitra ini otomatis dipakai sebagai referensi utama sekolah."
             />
 
             <ModalActions
@@ -1093,7 +1072,6 @@ export default function KedatanganMBGPage() {
           isOpen={showIncidentModal}
           onClose={() => setShowIncidentModal(false)}
           title={editingIncident ? 'Edit Catatan Kejadian Khusus' : 'Catat Kejadian Khusus MBG'}
-          description="Laporkan kejadian seperti keterlambatan, ompreng rusak, kualitas makanan, atau alergi siswa."
           size="lg"
         >
           <form onSubmit={handleSaveIncident} className="space-y-4">

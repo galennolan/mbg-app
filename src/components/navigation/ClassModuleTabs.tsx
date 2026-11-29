@@ -11,7 +11,6 @@ interface TabItem {
   shortLabel: string;
   badge?: string;
   icon: React.ComponentType<{ className?: string }>;
-  description: string;
 }
 
 const TABS: TabItem[] = [
@@ -21,23 +20,20 @@ const TABS: TabItem[] = [
     shortLabel: 'Checklist MBG',
     icon: CheckSquare,
     badge: 'Operasional',
-    description: 'Pencatatan kehadiran & serah terima porsi harian',
   },
   {
     href: '/admin/kelas',
-    label: 'Kelola Data Kelas (CRUD)',
+    label: 'Data Kelas',
     shortLabel: 'Data Kelas',
     icon: Building2,
     badge: 'Master',
-    description: 'Tambah, perbarui jurusan/tingkat, & hapus kelas',
   },
   {
     href: '/siswa',
-    label: 'Kelola Data Siswa (CRUD & Import)',
+    label: 'Data Siswa',
     shortLabel: 'Data Siswa',
     icon: Users,
     badge: 'Master',
-    description: 'Input siswa, alergi makanan, & import Excel/CSV',
   },
 ];
 
@@ -102,13 +98,6 @@ export default function ClassModuleTabs() {
                     </span>
                   )}
                 </div>
-                <p
-                  className={`hidden truncate text-[11px] sm:block ${
-                    isActive ? 'text-sky-100/95' : 'text-sky-200/75 group-hover:text-sky-100/90'
-                  }`}
-                >
-                  {tab.description}
-                </p>
               </div>
             </Link>
           );
