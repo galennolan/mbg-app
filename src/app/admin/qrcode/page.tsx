@@ -91,35 +91,36 @@ export default function AdminQRCodePage() {
       </div>
 
       {/* POSTER KERTAS A4 (PRINT HANYA NAMA SEKOLAH + QR CODE) */}
-      <div className="bg-white rounded-3xl border-2 border-slate-200 shadow-card max-w-2xl mx-auto p-8 sm:p-12 text-center space-y-6 print:border-0 print:shadow-none print:rounded-none print:max-w-none print:p-0 print:min-h-[85vh] print:flex print:flex-col print:items-center print:justify-center print:space-y-8">
+      <div className="bg-white rounded-3xl border-2 border-slate-200 shadow-card w-full max-w-2xl mx-auto p-4 sm:p-10 text-center space-y-5 sm:space-y-6 overflow-hidden print:overflow-visible print:border-0 print:shadow-none print:rounded-none print:max-w-none print:p-0 print:min-h-[85vh] print:flex print:flex-col print:items-center print:justify-center print:space-y-8">
         {/* Poster Header */}
-        <div className="space-y-2 border-b-2 border-brand-navy/10 pb-6 print:border-0 print:pb-0">
-          <div className="no-print w-14 h-14 rounded-2xl bg-brand-navy text-white flex items-center justify-center mx-auto shadow-sm">
-            <Utensils className="w-7 h-7 text-white" />
+        <div className="space-y-2 border-b-2 border-brand-navy/10 pb-4 sm:pb-6 print:border-0 print:pb-0">
+          <div className="no-print w-12 h-12 sm:w-14 sm:h-14 rounded-2xl bg-brand-navy text-white flex items-center justify-center mx-auto shadow-sm">
+            <Utensils className="w-6 h-6 sm:w-7 sm:h-7 text-white" />
           </div>
-          <h2 className="text-xl sm:text-2xl print:text-4xl font-black text-brand-navy print:text-black tracking-tight uppercase">
+          <h2 className="text-lg sm:text-2xl print:text-4xl font-black text-brand-navy print:text-black tracking-tight uppercase break-words">
             {schoolName || 'Memuat Sekolah...'}
           </h2>
-          <div className="no-print inline-block px-4 py-1 rounded-full bg-brand-blue text-white text-xs font-extrabold uppercase tracking-widest">
+          <div className="no-print inline-block px-3 sm:px-4 py-1 rounded-full bg-brand-blue text-white text-[10px] sm:text-xs font-extrabold uppercase tracking-wider sm:tracking-widest">
             OMPRENG BESI • SISTEM MONITORING MBG
           </div>
         </div>
 
         {/* Poster Title (Hidden on Print) */}
-        <div className="no-print">
-          <h3 className="text-2xl sm:text-3xl font-extrabold text-slate-900 leading-tight">
+        <div className="no-print px-1">
+          <h3 className="text-lg sm:text-2xl font-extrabold text-slate-900 leading-snug">
             SCAN QR UNTUK KONFIRMASI PENERIMAAN MAKAN SIANG
           </h3>
         </div>
 
         {/* QR Code Container */}
-        <div className="p-6 bg-slate-50 rounded-3xl border-2 border-dashed border-slate-300 inline-block shadow-inner print:bg-white print:border-0 print:shadow-none print:p-0">
+        <div className="w-full max-w-[280px] sm:max-w-[320px] mx-auto p-3.5 sm:p-6 bg-slate-50 rounded-2xl sm:rounded-3xl border-2 border-dashed border-slate-300 shadow-inner print:max-w-none print:w-auto print:bg-white print:border-0 print:shadow-none print:p-0">
           {studentUrl ? (
             <QRCodeSVG
               value={studentUrl}
               size={280}
               level="H"
               includeMargin={true}
+              className="w-full max-w-[220px] sm:max-w-[260px] print:max-w-[300px] h-auto mx-auto"
               imageSettings={{
                 src: '/icon.png',
                 x: undefined,
@@ -130,11 +131,11 @@ export default function AdminQRCodePage() {
               }}
             />
           ) : (
-            <div className="w-60 h-60 flex items-center justify-center text-slate-400">
+            <div className="w-full aspect-square max-w-[220px] mx-auto flex items-center justify-center text-slate-400">
               Menyiapkan QR...
             </div>
           )}
-          <div className="no-print text-[11px] font-mono text-slate-500 mt-2">{studentUrl}</div>
+          <div className="no-print text-[11px] font-mono text-slate-500 mt-2 break-all">{studentUrl}</div>
         </div>
 
         {/* 3 Langkah Mudah (Hidden on Print) */}
