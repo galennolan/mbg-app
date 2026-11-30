@@ -315,7 +315,7 @@ export default function LoginPage() {
                   required
                   value={namaSiswa}
                   onChange={(e) => setNamaSiswa(e.target.value)}
-                  placeholder="Contoh: Alroy Theola Ardanta"
+                  placeholder="Masukkan nama lengkap siswa"
                   leftIcon={<User className="w-5 h-5" />}
                 />
 

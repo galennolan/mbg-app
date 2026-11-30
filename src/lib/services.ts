@@ -34,22 +34,37 @@ import type { DapodikStudentRow } from './dapodik-import';
 // LOCAL STORAGE RESILIENCE HELPERS (OFFLINE-FIRST PWA)
 // ============================================================
 
+const LEGACY_DUMMY_SCHOOL_ID = '11111111-1111-1111-1111-111111111111';
+
 export function getActiveSchoolIdFromStorage(overrideSchoolId?: string): string {
-  if (overrideSchoolId) return overrideSchoolId;
+  if (overrideSchoolId && overrideSchoolId !== LEGACY_DUMMY_SCHOOL_ID) return overrideSchoolId;
   if (typeof window !== 'undefined') {
     const activeSwitch = localStorage.getItem('mbg_active_school_id');
-    if (activeSwitch) return activeSwitch;
+    if (activeSwitch && activeSwitch !== LEGACY_DUMMY_SCHOOL_ID) return activeSwitch;
     try {
       const staffRaw = localStorage.getItem('mbg_staff_session');
       if (staffRaw) {
         const parsed = JSON.parse(staffRaw);
-        if (parsed?.id_sekolah) return parsed.id_sekolah;
+        if (parsed?.id_sekolah && parsed.id_sekolah !== LEGACY_DUMMY_SCHOOL_ID) {
+          return parsed.id_sekolah;
+        }
       }
     } catch {
       // ignore
     }
   }
-  return '11111111-1111-1111-1111-111111111111';
+  return '';
+}
+
+async function resolveSchoolId(overrideSchoolId?: string): Promise<string> {
+  const stored = getActiveSchoolIdFromStorage(overrideSchoolId);
+  if (stored) return stored;
+  const { data } = await supabase
+    .from('schools')
+    .select('id')
+    .order('dibuat_pada', { ascending: true })
+    .limit(1);
+  return (data?.[0]?.id as string) || '';
 }
 
 // ============================================================
@@ -93,7 +108,8 @@ export async function getTodayOrganolepticSession(
   schoolId?: string
 ): Promise<OrganolepticTest | null> {
   const today = getJakartaDateString();
-  const targetSchoolId = getActiveSchoolIdFromStorage(schoolId);
+  const targetSchoolId = await resolveSchoolId(schoolId);
+  if (!targetSchoolId) return null;
   try {
     const { data, error } = await supabase
       .from('organoleptic_tests')
@@ -1053,265 +1069,11 @@ export const SEED_SCHOOL: School = {
   diperbarui_pada: '2026-01-01T00:00:00.000Z',
 };
 
-export const SEED_SCHOOLS: School[] = [
-  SEED_SCHOOL,
-  {
-    id: '11111111-1111-1111-1111-111111111112',
-    npsn: '20327971',
-    nama_sekolah: 'SMAN 1 Surakarta',
-    nama_kepala_sekolah: 'Drs. Harminingsih, M.Pd',
-    nip_kepala_sekolah: '196804151993032008',
-    nama_sppg_mitra: 'SPPG Nusantara Mandiri',
-    dibuat_pada: '2026-01-02T00:00:00.000Z',
-    diperbarui_pada: '2026-01-02T00:00:00.000Z',
-  },
-  {
-    id: '11111111-1111-1111-1111-111111111113',
-    npsn: '20327986',
-    nama_sekolah: 'SMKN 2 Surakarta',
-    nama_kepala_sekolah: 'Sugiyarso, S.Pd, M.Pd',
-    nip_kepala_sekolah: '197011201995121003',
-    nama_sppg_mitra: 'SPPG Gizi Prima Solo',
-    dibuat_pada: '2026-01-03T00:00:00.000Z',
-    diperbarui_pada: '2026-01-03T00:00:00.000Z',
-  },
-  {
-    id: '11111111-1111-1111-1111-111111111114',
-    npsn: '20327974',
-    nama_sekolah: 'SMAN 4 Surakarta',
-    nama_kepala_sekolah: 'Drs. Yusmar Setyobudi, M.M',
-    nip_kepala_sekolah: '196909101994031005',
-    nama_sppg_mitra: 'SPPG Berkah Mulia',
-    dibuat_pada: '2026-01-04T00:00:00.000Z',
-    diperbarui_pada: '2026-01-04T00:00:00.000Z',
-  },
-];
+export const SEED_SCHOOLS: School[] = [];
 
-export const SEED_CLASSES: Kelas[] = [
-  {
-    id: '22222222-2222-2222-2222-222222222222',
-    id_sekolah: '11111111-1111-1111-1111-111111111111',
-    nama_kelas: 'XII RPL 1',
-    tingkat: 'XII',
-    jurusan: 'RPL',
-    total_siswa_dapodik: 25,
-    status_aktif: true,
-    dibuat_pada: '',
-    diperbarui_pada: '',
-  },
-  {
-    id: '33333333-3333-3333-3333-333333333333',
-    id_sekolah: '11111111-1111-1111-1111-111111111111',
-    nama_kelas: 'XII RPL 2',
-    tingkat: 'XII',
-    jurusan: 'RPL',
-    total_siswa_dapodik: 25,
-    status_aktif: true,
-    dibuat_pada: '',
-    diperbarui_pada: '',
-  },
-  {
-    id: '44444444-4444-4444-4444-444444444444',
-    id_sekolah: '11111111-1111-1111-1111-111111111111',
-    nama_kelas: 'XII TKJ 1',
-    tingkat: 'XII',
-    jurusan: 'TKJ',
-    total_siswa_dapodik: 17,
-    status_aktif: true,
-    dibuat_pada: '',
-    diperbarui_pada: '',
-  },
-  {
-    id: '55555555-5555-5555-5555-555555555551',
-    id_sekolah: '11111111-1111-1111-1111-111111111112',
-    nama_kelas: 'XII IPA 1',
-    tingkat: 'XII',
-    jurusan: 'IPA',
-    total_siswa_dapodik: 32,
-    status_aktif: true,
-    dibuat_pada: '',
-    diperbarui_pada: '',
-  },
-  {
-    id: '55555555-5555-5555-5555-555555555552',
-    id_sekolah: '11111111-1111-1111-1111-111111111112',
-    nama_kelas: 'XII IPS 1',
-    tingkat: 'XII',
-    jurusan: 'IPS',
-    total_siswa_dapodik: 30,
-    status_aktif: true,
-    dibuat_pada: '',
-    diperbarui_pada: '',
-  },
-  {
-    id: '66666666-6666-6666-6666-666666666661',
-    id_sekolah: '11111111-1111-1111-1111-111111111113',
-    nama_kelas: 'XII TKJ A',
-    tingkat: 'XII',
-    jurusan: 'TKJ',
-    total_siswa_dapodik: 34,
-    status_aktif: true,
-    dibuat_pada: '',
-    diperbarui_pada: '',
-  },
-  {
-    id: '77777777-7777-7777-7777-777777777771',
-    id_sekolah: '11111111-1111-1111-1111-111111111114',
-    nama_kelas: 'XII IPA A',
-    tingkat: 'XII',
-    jurusan: 'IPA',
-    total_siswa_dapodik: 30,
-    status_aktif: true,
-    dibuat_pada: '',
-    diperbarui_pada: '',
-  },
-];
+export const SEED_CLASSES: Kelas[] = [];
 
-export const SEED_STUDENTS: StudentRecord[] = [
-  {
-    nisn: '1000000001',
-    nama_lengkap: 'Alroy Theola Ardanta',
-    id_kelas: '22222222-2222-2222-2222-222222222222',
-    nama_kelas: 'XII RPL 1',
-    jurusan: 'RPL',
-    alergi_makanan: 'Alergi Kacang & Seafood',
-    is_perwakilan_kelas: true,
-    sudah_ambil: false,
-    waktu_ambil: null,
-  },
-  {
-    nisn: '1000000002',
-    nama_lengkap: 'Annisa Rahmawati',
-    id_kelas: '22222222-2222-2222-2222-222222222222',
-    nama_kelas: 'XII RPL 1',
-    jurusan: 'RPL',
-    alergi_makanan: null,
-    is_perwakilan_kelas: false,
-    sudah_ambil: false,
-    waktu_ambil: null,
-  },
-  {
-    nisn: '1000000003',
-    nama_lengkap: 'Bagas Pratama',
-    id_kelas: '22222222-2222-2222-2222-222222222222',
-    nama_kelas: 'XII RPL 1',
-    jurusan: 'RPL',
-    alergi_makanan: 'Alergi Telur',
-    is_perwakilan_kelas: false,
-    sudah_ambil: false,
-    waktu_ambil: null,
-  },
-  {
-    nisn: '1000000004',
-    nama_lengkap: 'Cantika Dewi',
-    id_kelas: '22222222-2222-2222-2222-222222222222',
-    nama_kelas: 'XII RPL 1',
-    jurusan: 'RPL',
-    alergi_makanan: null,
-    is_perwakilan_kelas: false,
-    sudah_ambil: false,
-    waktu_ambil: null,
-  },
-  {
-    nisn: '1000000005',
-    nama_lengkap: 'Dimas Aditya',
-    id_kelas: '22222222-2222-2222-2222-222222222222',
-    nama_kelas: 'XII RPL 1',
-    jurusan: 'RPL',
-    alergi_makanan: null,
-    is_perwakilan_kelas: false,
-    sudah_ambil: false,
-    waktu_ambil: null,
-  },
-  {
-    nisn: '1000000006',
-    nama_lengkap: 'Eka Putri Lestari',
-    id_kelas: '22222222-2222-2222-2222-222222222222',
-    nama_kelas: 'XII RPL 1',
-    jurusan: 'RPL',
-    alergi_makanan: 'Alergi Susu Sapi (Laktosa)',
-    is_perwakilan_kelas: false,
-    sudah_ambil: false,
-    waktu_ambil: null,
-  },
-  {
-    nisn: '1000000026',
-    nama_lengkap: 'Joko Prabowo',
-    id_kelas: '33333333-3333-3333-3333-333333333333',
-    nama_kelas: 'XII RPL 2',
-    jurusan: 'RPL',
-    alergi_makanan: null,
-    is_perwakilan_kelas: true,
-    sudah_ambil: false,
-    waktu_ambil: null,
-  },
-  {
-    nisn: '1000000027',
-    nama_lengkap: 'Kurnia Ramadhan',
-    id_kelas: '33333333-3333-3333-3333-333333333333',
-    nama_kelas: 'XII RPL 2',
-    jurusan: 'RPL',
-    alergi_makanan: 'Alergi Udang',
-    is_perwakilan_kelas: false,
-    sudah_ambil: false,
-    waktu_ambil: null,
-  },
-  {
-    nisn: '1000000051',
-    nama_lengkap: 'Olivia Zahra',
-    id_kelas: '44444444-4444-4444-4444-444444444444',
-    nama_kelas: 'XII TKJ 1',
-    jurusan: 'TKJ',
-    alergi_makanan: null,
-    is_perwakilan_kelas: true,
-    sudah_ambil: false,
-    waktu_ambil: null,
-  },
-  {
-    nisn: '2000000001',
-    nama_lengkap: 'Rizky Aditya Saputra',
-    id_kelas: '55555555-5555-5555-5555-555555555551',
-    nama_kelas: 'XII IPA 1',
-    jurusan: 'IPA',
-    alergi_makanan: null,
-    is_perwakilan_kelas: true,
-    sudah_ambil: false,
-    waktu_ambil: null,
-  },
-  {
-    nisn: '2000000002',
-    nama_lengkap: 'Nabila Putri Kusuma',
-    id_kelas: '55555555-5555-5555-5555-555555555552',
-    nama_kelas: 'XII IPS 1',
-    jurusan: 'IPS',
-    alergi_makanan: 'Alergi Ikan Laut',
-    is_perwakilan_kelas: true,
-    sudah_ambil: false,
-    waktu_ambil: null,
-  },
-  {
-    nisn: '3000000001',
-    nama_lengkap: 'Fajar Nugroho',
-    id_kelas: '66666666-6666-6666-6666-666666666661',
-    nama_kelas: 'XII TKJ A',
-    jurusan: 'TKJ',
-    alergi_makanan: 'Alergi Udang',
-    is_perwakilan_kelas: true,
-    sudah_ambil: false,
-    waktu_ambil: null,
-  },
-  {
-    nisn: '4000000001',
-    nama_lengkap: 'Ayu Sekar Arum',
-    id_kelas: '77777777-7777-7777-7777-777777777771',
-    nama_kelas: 'XII IPA A',
-    jurusan: 'IPA',
-    alergi_makanan: null,
-    is_perwakilan_kelas: true,
-    sudah_ambil: false,
-    waktu_ambil: null,
-  },
-];
+export const SEED_STUDENTS: StudentRecord[] = [];
 
 export interface CandidateStudent {
   id: string;
@@ -1346,21 +1108,7 @@ export function isValidPhone628(phone: string): boolean {
   return /^628\d{7,13}$/.test(clean);
 }
 
-export const SEED_STUDENT_PHONES: Record<string, string> = {
-  '1000000001': '6281234567890', // Alroy Theola Ardanta (XII RPL 1 - Perwakilan Kelas)
-  '1000000002': '6281234567891', // Annisa Rahmawati (XII RPL 1)
-  '1000000003': '6281234567892', // Bagas Pratama (XII RPL 1)
-  '1000000004': '6281234567893', // Cantika Dewi (XII RPL 1)
-  '1000000005': '6281234567894', // Dimas Aditya (XII RPL 1)
-  '1000000006': '6281234567895', // Eka Putri Lestari (XII RPL 1)
-  '1000000026': '6281234567896', // Joko Prabowo (XII RPL 2 - Perwakilan Kelas)
-  '1000000027': '6281234567897', // Kurnia Ramadhan (XII RPL 2)
-  '1000000051': '6281234567898', // Olivia Zahra (XII TKJ 1 - Perwakilan Kelas)
-  '2000000001': '6281399001101', // Rizky Aditya Saputra (SMAN 1 Surakarta)
-  '2000000002': '6281399001102', // Nabila Putri Kusuma (SMAN 1 Surakarta)
-  '3000000001': '6281399002201', // Fajar Nugroho (SMKN 2 Surakarta)
-  '4000000001': '6281399003301', // Ayu Sekar Arum (SMAN 4 Surakarta)
-};
+export const SEED_STUDENT_PHONES: Record<string, string> = {};
 
 export async function authenticateStudentByNameAndPhone(
   nama: string,
@@ -1448,34 +1196,7 @@ export async function authenticateStudentByNameAndPhone(
 // TAHAP 3: MASTER MENU & CAMPAIGN MANAGER (SUPER ADMIN MARCOMM UBSI)
 // ============================================================
 
-export const SEED_CAMPAIGNS: CrmCampaign[] = [
-  {
-    id: 'camp-ubsi-rpl-01',
-    judul_promo: 'Beasiswa Talenta Digital UBSI 100% (Khusus Jurusan IT/RPL/TKJ)',
-    banner_image_url:
-      'https://images.unsplash.com/photo-1523240795612-9a054b0db644?auto=format&fit=crop&w=900&q=80',
-    target_tingkat: 'XII',
-    target_jurusan: ['RPL', 'TKJ', 'IPA'],
-    rekomendasi_fakultas_ubsi: 'Fakultas Teknik & Informatika (FTI) - S1 Rekayasa Perangkat Lunak',
-    cta_url_template:
-      'https://wa.me/6281299998888?text=Halo%20Tim%20PMB%20UBSI,%20saya%20siswa%20MBG%20tertarik%20info%20Beasiswa%20Talenta%20Digital%20FTI%20UBSI',
-    poin_interaksi: 2,
-    status_aktif: true,
-  },
-  {
-    id: 'camp-ubsi-feb-02',
-    judul_promo: 'Beasiswa Prestasi Akademik & Non-Akademik Universitas BSI',
-    banner_image_url:
-      'https://images.unsplash.com/photo-1541339907198-e08756dedf3f?auto=format&fit=crop&w=900&q=80',
-    target_tingkat: 'XII',
-    target_jurusan: ['AKUNTANSI', 'IPS', 'UMUM', 'RPL', 'TKJ'],
-    rekomendasi_fakultas_ubsi: 'Fakultas Ekonomi & Bisnis (FEB) / Ilmu Komunikasi (FIK)',
-    cta_url_template:
-      'https://wa.me/6281299998888?text=Halo%20Tim%20Marcomm%20UBSI,%20saya%20ingin%20konsultasi%20pendaftaran%20kuliah%20dan%20beasiswa%20UBSI',
-    poin_interaksi: 1,
-    status_aktif: true,
-  },
-];
+export const SEED_CAMPAIGNS: CrmCampaign[] = [];
 
 export async function getAllCrmCampaigns(): Promise<CrmCampaign[]> {
   try {
@@ -2296,7 +2017,8 @@ export async function getGlobalMultiSchoolStats(): Promise<{
 // ============================================================
 
 export async function getClassesBySchool(schoolId?: string): Promise<Kelas[]> {
-  const targetSchoolId = getActiveSchoolIdFromStorage(schoolId);
+  const targetSchoolId = await resolveSchoolId(schoolId);
+  if (!targetSchoolId) return [];
   if (typeof window !== 'undefined') {
     localStorage.removeItem('mbg_classes_store');
   }

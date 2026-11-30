@@ -435,33 +435,30 @@ export default function Navbar() {
           </Link>
 
           {isStaff && (
-            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+            <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
               {[
-                { href: '/kedatangan', label: 'Kedatangan MBG', desc: 'Uji QC & Sampel', icon: Truck, color: 'blue' },
-                { href: '/dashboard', label: 'Live Monitor', desc: 'Anti-Fraud Feed', icon: Activity, color: 'emerald' },
-                { href: '/konfirmasi/kelas', label: 'Konfirmasi Kelas', desc: 'Checklist Massal', icon: Users, color: 'navy' },
-                { href: '/admin/kelas', label: 'Kelola Kelas', desc: 'CRUD Data Rombel', icon: Building2, color: 'blue' },
-                { href: '/siswa', label: 'Data Siswa & Import', desc: 'CRUD & Import Excel', icon: GraduationCap, color: 'emerald' },
-                { href: '/laporan', label: 'Laporan & SPPG', desc: 'Export Data Excel', icon: FileSpreadsheet, color: 'blue' },
+                { href: '/dashboard', label: 'Monitor Real-time', icon: Activity, color: 'emerald' },
+                { href: '/kedatangan', label: 'Kedatangan MBG & QC', icon: Truck, color: 'blue' },
+                { href: '/konfirmasi/kelas', label: 'Konfirmasi Kelas', icon: Users, color: 'navy' },
+                { href: '/konfirmasi/individu', label: 'Klaim Susulan & Individu', icon: UserCheck, color: 'blue' },
+                { href: '/laporan', label: 'Laporan & SPPG', icon: FileSpreadsheet, color: 'blue' },
+                { href: '/admin/kelas', label: 'Data Kelas', icon: Building2, color: 'navy' },
+                { href: '/siswa', label: 'Data Siswa', icon: GraduationCap, color: 'emerald' },
+                { href: '/admin/qrcode', label: 'Poster & QR Code', icon: QrCode, color: 'blue' },
               ].map((item) => (
                 <Link
                   key={item.href}
                   href={item.href}
                   onClick={() => setMobileMenuOpen(false)}
-                  className={`flex items-center gap-4 rounded-2xl border p-4 transition-all micro-tap ${isActive(item.href)
+                  className={`flex items-center gap-3.5 rounded-2xl border p-3.5 transition-all micro-tap ${isActive(item.href)
                     ? 'border-blue-400/50 bg-brand-blue/20'
                     : 'border-white/10 bg-surface-card/5 hover:border-white/20 hover:bg-surface-card/10'
                     }`}
                 >
-                  <div className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-brand-${item.color === 'emerald' ? 'green' : item.color === 'navy' ? 'navy-light' : 'blue'} text-white shadow-sm`}>
+                  <div className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-brand-${item.color === 'emerald' ? 'green' : item.color === 'navy' ? 'navy-light' : 'blue'} text-white shadow-sm`}>
                     <item.icon className="h-5 w-5" aria-hidden="true" />
                   </div>
-                  <div>
-                    <h4 className="text-xs font-black text-white">{item.label}</h4>
-                    <p className="mt-0.5 text-[10px] text-sky-200/60 leading-tight">
-                      {item.desc}
-                    </p>
-                  </div>
+                  <h4 className="text-xs font-black text-white">{item.label}</h4>
                 </Link>
               ))}
             </div>
@@ -471,9 +468,17 @@ export default function Navbar() {
             <div className="mt-2 space-y-3 rounded-2xl border border-amber-400/20 bg-amber-400/5 p-4">
               <span className="flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-wider text-amber-300">
                 <ShieldCheck className="h-3.5 w-3.5" aria-hidden="true" />
-                Admin Privileges
+                Menu Administrator
               </span>
               <div className="grid grid-cols-2 gap-2">
+                <Link
+                  href="/admin/sekolah"
+                  onClick={() => setMobileMenuOpen(false)}
+                  className="flex items-center gap-2 rounded-xl border border-white/5 bg-surface-card/5 p-3 hover:bg-surface-card/10 transition-colors"
+                >
+                  <Building2 className="h-4 w-4 text-emerald-300" aria-hidden="true" />
+                  <span className="text-[10px] font-bold text-white">Sekolah</span>
+                </Link>
                 <Link
                   href="/admin/campaign"
                   onClick={() => setMobileMenuOpen(false)}
@@ -489,6 +494,14 @@ export default function Navbar() {
                 >
                   <UserCheck className="h-4 w-4 text-sky-300" aria-hidden="true" />
                   <span className="text-[10px] font-bold text-white">Pengguna</span>
+                </Link>
+                <Link
+                  href="/admin/audit"
+                  onClick={() => setMobileMenuOpen(false)}
+                  className="flex items-center gap-2 rounded-xl border border-white/5 bg-surface-card/5 p-3 hover:bg-surface-card/10 transition-colors"
+                >
+                  <History className="h-4 w-4 text-cyan-300" aria-hidden="true" />
+                  <span className="text-[10px] font-bold text-white">Audit Log</span>
                 </Link>
               </div>
             </div>

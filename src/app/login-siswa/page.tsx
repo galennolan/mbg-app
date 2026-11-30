@@ -77,7 +77,7 @@ export default function StudentLoginPage() {
             required
             value={studentName}
             onChange={(e) => setStudentName(e.target.value)}
-            placeholder="Contoh: Alroy Theola Ardanta"
+            placeholder="Masukkan nama lengkap siswa"
             leftIcon={<User className="w-4 h-4" />}
             autoComplete="name"
           />

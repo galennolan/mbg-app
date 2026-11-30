@@ -1298,7 +1298,7 @@ export default function StudentPortalPage() {
             required
             value={guestNameInput}
             onChange={(e) => setGuestNameInput(e.target.value)}
-            placeholder="Contoh: Alroy Theola Ardanta"
+            placeholder="Masukkan nama lengkap siswa"
             autoComplete="name"
           />
 

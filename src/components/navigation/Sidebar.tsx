@@ -13,6 +13,7 @@ import {
   GraduationCap,
   History,
   User,
+  UserCheck,
   ChevronRight,
   PanelLeftClose,
   PanelLeftOpen,
@@ -110,6 +111,12 @@ export default function Sidebar() {
           allowedRoles: ['guru_piket', 'kepala_sekolah', 'super_admin', 'admin', 'guru'],
         },
         {
+          href: '/konfirmasi/individu',
+          label: 'Klaim Susulan',
+          icon: UserCheck,
+          allowedRoles: ['guru_piket', 'kepala_sekolah', 'super_admin', 'admin', 'guru'],
+        },
+        {
           href: '/laporan',
           label: 'Laporan & SPPG',
           icon: FileSpreadsheet,
@@ -130,6 +137,12 @@ export default function Sidebar() {
           href: '/siswa',
           label: 'Data Siswa',
           icon: GraduationCap,
+          allowedRoles: ['guru_piket', 'kepala_sekolah', 'super_admin', 'admin', 'guru'],
+        },
+        {
+          href: '/admin/qrcode',
+          label: 'Poster QR Siswa',
+          icon: QrCode,
           allowedRoles: ['guru_piket', 'kepala_sekolah', 'super_admin', 'admin', 'guru'],
         },
         {

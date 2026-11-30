@@ -34,7 +34,7 @@ interface AuthContextType {
   refreshProfile: () => Promise<void>;
 }
 
-const DEFAULT_SCHOOL_ID = '11111111-1111-1111-1111-111111111111';
+const DEFAULT_SCHOOL_ID = '';
 
 const AuthContext = createContext<AuthContextType>({
   user: null,
@@ -87,11 +87,39 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     const cleanId = schoolId || DEFAULT_SCHOOL_ID;
     setActiveSchoolIdState(cleanId);
     if (typeof window !== 'undefined') {
-      localStorage.setItem(ACTIVE_SCHOOL_STORAGE_KEY, cleanId);
+      if (cleanId) {
+        localStorage.setItem(ACTIVE_SCHOOL_STORAGE_KEY, cleanId);
+      } else {
+        localStorage.removeItem(ACTIVE_SCHOOL_STORAGE_KEY);
+      }
       window.dispatchEvent(new CustomEvent('mbg-school-switched', { detail: cleanId }));
     }
     syncAuthCookies(user?.peran || (student ? 'siswa' : null), cleanId);
   };
+
+  // Pastikan activeSchoolId selalu sinkron dengan sekolah asli di Supabase (mis. SMKN 5 Surakarta)
+  useEffect(() => {
+    let cancelled = false;
+    const ensureValidSchool = async () => {
+      try {
+        const { data: schools } = await supabase
+          .from('schools')
+          .select('id')
+          .order('dibuat_pada', { ascending: true });
+        if (cancelled || !schools || schools.length === 0) return;
+        const validIds = new Set(schools.map((s: any) => s.id));
+        if (!activeSchoolId || !validIds.has(activeSchoolId)) {
+          setActiveSchoolId(schools[0].id);
+        }
+      } catch {
+        // ignore network errors during initial mount
+      }
+    };
+    ensureValidSchool();
+    return () => {
+      cancelled = true;
+    };
+  }, [activeSchoolId]);
 
   const setGuestIdentity = (identity: GuestIdentity | null) => {
     setGuestIdentityState(identity);
