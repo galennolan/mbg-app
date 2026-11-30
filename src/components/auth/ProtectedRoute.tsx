@@ -28,8 +28,8 @@ export function ProtectedRoute({
   const effectiveRole: RbacRole | null = isStudent
     ? 'siswa'
     : user && role
-      ? role
-      : null;
+    ? role
+    : null;
 
   const isAllowed =
     !!effectiveRole &&

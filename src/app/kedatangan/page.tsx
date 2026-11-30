@@ -216,7 +216,7 @@ export default function KedatanganMBGPage() {
               setBaseOrigin(`${window.location.protocol}//${info.lanIp}${portPart}`);
             }
           })
-          .catch(() => { });
+          .catch(() => {});
       }
 
       const handleSchoolUpdate = (e: any) => {
@@ -644,10 +644,10 @@ export default function KedatanganMBGPage() {
                       inc.tingkat_keparahan === 'kritis'
                         ? 'bg-red-50 text-red-800 border-red-200'
                         : inc.tingkat_keparahan === 'tinggi'
-                          ? 'bg-orange-50 text-orange-800 border-orange-200'
-                          : inc.tingkat_keparahan === 'sedang'
-                            ? 'bg-amber-50 text-amber-800 border-amber-200'
-                            : 'bg-emerald-50 text-emerald-800 border-emerald-200';
+                        ? 'bg-orange-50 text-orange-800 border-orange-200'
+                        : inc.tingkat_keparahan === 'sedang'
+                        ? 'bg-amber-50 text-amber-800 border-amber-200'
+                        : 'bg-emerald-50 text-emerald-800 border-emerald-200';
 
                     const statusLabels: Record<string, string> = {
                       menunggu: 'Menunggu',
