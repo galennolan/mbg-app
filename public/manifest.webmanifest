@@ -1,6 +1,6 @@
 {
-  "name": "MBG Tracker",
-  "short_name": "MBG Tracker",
+  "name": "Ompreng BeSI",
+  "short_name": "Ompreng BeSI",
   "description": "Sistem monitoring distribusi Makan Bergizi Gratis",
   "start_url": "/",
   "display": "standalone",

@@ -141,14 +141,6 @@ export default function ManajemenSekolahPage() {
   };
 
   const handleDelete = async (school: School) => {
-    if (school.id === SEED_SCHOOL.id) {
-      notify.warning(
-        'Tidak Dapat Dihapus',
-        'Sekolah pusat utama (UBSI Center) tidak dapat dihapus.'
-      );
-      return;
-    }
-
     const confirmed = await notify.confirm({
       icon: 'warning',
       title: 'Hapus Sekolah Mitra?',
@@ -162,8 +154,8 @@ export default function ManajemenSekolahPage() {
     try {
       const updated = await deleteSchool(school.id, user?.id);
       setSchools(updated);
-      if (activeSchoolId === school.id) {
-        setActiveSchoolId(SEED_SCHOOL.id);
+      if (activeSchoolId === school.id && updated[0]?.id) {
+        setActiveSchoolId(updated[0].id);
       }
       const msg = `Sekolah "${school.nama_sekolah}" telah dihapus.`;
       setFeedback({ type: 'success', message: msg });
@@ -214,11 +206,10 @@ export default function ManajemenSekolahPage() {
               return (
                 <div
                   key={school.id}
-                  className={`micro-card rounded-2xl p-5 flex flex-col justify-between gap-4 border-2 transition ${
-                    isSelectedView
-                      ? 'border-brand-blue bg-blue-50/30'
-                      : 'border-slate-200/80'
-                  }`}
+                  className={`micro-card rounded-2xl p-5 flex flex-col justify-between gap-4 border-2 transition ${isSelectedView
+                    ? 'border-brand-blue bg-blue-50/30'
+                    : 'border-slate-200/80'
+                    }`}
                 >
                   <div className="space-y-3">
                     <div className="flex items-start justify-between gap-3">
@@ -303,7 +294,7 @@ export default function ManajemenSekolahPage() {
                         Edit
                       </Button>
 
-                      {school.id !== SEED_SCHOOL.id && (
+                      {schools.length > 1 && (
                         <Button
                           type="button"
                           size="sm"

@@ -188,7 +188,7 @@ export default function Sidebar() {
             href="https://pmbubsi.id/kampus/surakarta"
             target="_blank"
             rel="noopener noreferrer"
-            title="Nutri Kampus Operational Hub · UBSI Surakarta"
+            title="Ompreng BeSI · UBSI Surakarta"
             className="flex items-center gap-3 min-w-0 flex-1"
           >
             <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-sky-200/40 bg-gradient-to-tr from-[#0D47A1] via-[#1565C0] to-[#38A3F8] text-white shadow-[0_6px_16px_rgba(21,101,192,0.45)]">
@@ -196,10 +196,12 @@ export default function Sidebar() {
             </div>
             <div className="min-w-0">
               <div className="flex items-center gap-1.5">
-                <h1 className="text-sm font-black tracking-wide truncate">Nutri Kampus</h1>
+                <h1 className="text-sm font-black tracking-wide truncate">
+                  Ompreng <span className="text-sky-300">BeSI</span>
+                </h1>
                 <ExternalLink className="h-3 w-3 text-sky-300/80 shrink-0" aria-hidden="true" />
               </div>
-              <p className="text-[11px] text-sky-200/75 truncate">Operational Hub</p>
+              <p className="text-[11px] text-sky-200/75 truncate">Monitoring MBG</p>
             </div>
           </a>
         )}

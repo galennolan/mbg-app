@@ -34,8 +34,10 @@ import {
   ChevronRight,
   Home,
   CheckCheck,
+  KeyRound,
 } from 'lucide-react';
-import { SEED_SCHOOL } from '@/lib/services';
+import { SEED_SCHOOL, logActivity } from '@/lib/services';
+import { supabase } from '@/lib/supabase/client';
 import { Modal, ModalBody, ModalHeader, ModalFooter, Input, Button, useNotify } from '@/components/ui';
 
 export default function Navbar() {
@@ -52,6 +54,9 @@ export default function Navbar() {
     signOut,
   } = useAuth();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [newPassword, setNewPassword] = useState('');
+  const [confirmPassword, setConfirmPassword] = useState('');
+  const [savingPassword, setSavingPassword] = useState(false);
   const [adminDropdownOpen, setAdminDropdownOpen] = useState(false);
   const [userDropdownOpen, setUserDropdownOpen] = useState(false);
   const [notifOpen, setNotifOpen] = useState(false);
@@ -197,6 +202,34 @@ export default function Navbar() {
     setMobileMenuOpen(false);
     notify.info('Anda telah keluar dari sesi aktif.', 'Sesi Berakhir');
     router.push('/login');
+  };
+
+  const handleChangePassword = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (newPassword.length < 6) {
+      notify.warning('Kata Sandi Terlalu Pendek', 'Kata sandi baru minimal 6 karakter.');
+      return;
+    }
+    if (newPassword !== confirmPassword) {
+      notify.warning('Konfirmasi Tidak Cocok', 'Pastikan konfirmasi kata sandi baru sama.');
+      return;
+    }
+    setSavingPassword(true);
+    try {
+      const { error } = await supabase.auth.updateUser({ password: newPassword });
+      if (error) {
+        notify.error('Gagal Ubah Kata Sandi', error.message);
+        return;
+      }
+      await logActivity('UPDATE_PASSWORD', 'pengguna', user?.id || null, null, { email: user?.email }, user?.id || null);
+      setNewPassword('');
+      setConfirmPassword('');
+      notify.success('Kata Sandi Diperbarui', 'Kata sandi akun Anda berhasil diubah.');
+    } catch (err: any) {
+      notify.error('Gagal Ubah Kata Sandi', err?.message || 'Terjadi kesalahan.');
+    } finally {
+      setSavingPassword(false);
+    }
   };
 
   useEffect(() => {
@@ -345,7 +378,7 @@ export default function Navbar() {
     <Modal
       isOpen={mobileMenuOpen}
       onClose={() => setMobileMenuOpen(false)}
-      title="NUTRI KAMPUS HUB"
+      title="OMPRENG BESI"
       description="Sistem Operasional MBG • Universitas BSI"
       size="xl"
       className="bg-brand-navy-dark text-white border-slate-800"
@@ -544,7 +577,7 @@ export default function Navbar() {
                 href="https://pmbubsi.id/kampus/surakarta"
                 target="_blank"
                 rel="noopener noreferrer"
-                title="Nutri Kampus Hub · UBSI Surakarta"
+                title="Ompreng BeSI · UBSI Surakarta"
                 className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-sky-200/50 bg-gradient-to-tr from-[#0D47A1] via-[#1565C0] to-[#38A3F8] text-white shadow-[0_4px_12px_rgba(21,101,192,0.4)] micro-tap lg:hidden"
               >
                 <span className="text-xs font-black tracking-tighter">BSI</span>
@@ -558,7 +591,7 @@ export default function Navbar() {
                       className="inline-flex items-center gap-1.5 rounded-lg px-2 py-1 font-semibold text-text-secondary hover:bg-brand-blue-50 hover:text-brand-blue-700 transition-colors"
                     >
                       <Home className="h-3.5 w-3.5 text-brand-blue-600 shrink-0" aria-hidden="true" />
-                      <span className="hidden md:inline">Nutri Kampus</span>
+                      <span className="hidden md:inline">Ompreng BeSI</span>
                     </Link>
                   </li>
 
@@ -988,7 +1021,6 @@ export default function Navbar() {
         isOpen={profileModalOpen}
         onClose={() => setProfileModalOpen(false)}
         title="Profil Pengguna Aktif"
-        description={SEED_SCHOOL.nama_sekolah}
         size="sm"
       >
         <div className="space-y-4">
@@ -1030,6 +1062,38 @@ export default function Navbar() {
               />
               <Button type="submit" variant="primary" fullWidth loading={savingProfile}>
                 Simpan Nama Profil
+              </Button>
+            </form>
+          )}
+
+          {isStaff && (
+            <form onSubmit={handleChangePassword} className="space-y-3 pt-4 border-t border-surface-border">
+              <div className="flex items-center gap-2 text-xs font-black text-text-primary">
+                <KeyRound className="h-4 w-4 text-brand-blue" aria-hidden="true" />
+                Ubah Kata Sandi
+              </div>
+              <Input
+                label="Kata Sandi Baru"
+                type="password"
+                required
+                minLength={6}
+                value={newPassword}
+                onChange={(e) => setNewPassword(e.target.value)}
+                placeholder="Minimal 6 karakter"
+                autoComplete="new-password"
+              />
+              <Input
+                label="Konfirmasi Kata Sandi Baru"
+                type="password"
+                required
+                minLength={6}
+                value={confirmPassword}
+                onChange={(e) => setConfirmPassword(e.target.value)}
+                placeholder="Ulangi kata sandi baru"
+                autoComplete="new-password"
+              />
+              <Button type="submit" variant="secondary" fullWidth loading={savingPassword}>
+                Simpan Kata Sandi Baru
               </Button>
             </form>
           )}

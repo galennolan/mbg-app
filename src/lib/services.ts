@@ -1043,12 +1043,12 @@ export async function confirmStudentSelf(studentId: string) {
 // ============================================================
 
 export const SEED_SCHOOL: School = {
-  id: '11111111-1111-1111-1111-111111111111',
-  npsn: '20220101',
-  nama_sekolah: 'SMK Bina Sarana Informatika (UBSI Center)',
-  nama_kepala_sekolah: 'Dr. Mochamad Wahyudi, M.M',
-  nip_kepala_sekolah: '197508122005011002',
-  nama_sppg_mitra: 'SPPG Sehat Barokah Surakarta',
+  id: '',
+  npsn: '',
+  nama_sekolah: 'SMKN 5 Surakarta',
+  nama_kepala_sekolah: '',
+  nip_kepala_sekolah: '',
+  nama_sppg_mitra: 'SPPG Mitra Bergizi',
   dibuat_pada: '2026-01-01T00:00:00.000Z',
   diperbarui_pada: '2026-01-01T00:00:00.000Z',
 };
@@ -2209,9 +2209,6 @@ export async function deleteSchool(
   id: string,
   penggunaId?: string | null
 ): Promise<School[]> {
-  if (id === SEED_SCHOOL.id) {
-    throw new Error('Sekolah pusat utama (UBSI Center) tidak dapat dihapus.');
-  }
   const all = await getAllSchools();
   const target = all.find((s) => s.id === id);
 

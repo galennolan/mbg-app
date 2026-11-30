@@ -16,7 +16,8 @@ import {
 } from 'lucide-react';
 import Link from 'next/link';
 import { isValidPhone628, normalizePhone628 } from '@/lib/services';
-import { Input, Button, Alert, useNotify } from '@/components/ui';
+import { supabase } from '@/lib/supabase/client';
+import { Input, Button, Alert, Modal, useNotify } from '@/components/ui';
 
 export default function LoginPage() {
   const router = useRouter();
@@ -37,6 +38,36 @@ export default function LoginPage() {
   const [loading, setLoading] = useState(false);
   const [errorMsg, setErrorMsg] = useState('');
   const [infoMsg, setInfoMsg] = useState('');
+  const [showResetModal, setShowResetModal] = useState(false);
+  const [resetEmail, setResetEmail] = useState('');
+  const [sendingReset, setSendingReset] = useState(false);
+
+  const handleSendResetEmail = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const clean = resetEmail.trim().toLowerCase();
+    if (!clean) {
+      notify.warning('Email Kosong', 'Masukkan alamat email petugas terlebih dahulu.');
+      return;
+    }
+    setSendingReset(true);
+    try {
+      const redirectTo =
+        typeof window !== 'undefined' ? `${window.location.origin}/reset-password` : undefined;
+      const { error } = await supabase.auth.resetPasswordForEmail(clean, { redirectTo });
+      if (error) {
+        notify.error('Gagal Mengirim Link Reset', error.message);
+        return;
+      }
+      setShowResetModal(false);
+      setResetEmail('');
+      setInfoMsg(`Tautan reset kata sandi telah dikirim ke ${clean}. Periksa kotak masuk email Anda.`);
+      notify.success('Tautan Reset Terkirim', `Cek email ${clean} untuk mengatur kata sandi baru.`);
+    } catch (err: any) {
+      notify.error('Gagal Mengirim Link Reset', err?.message || 'Terjadi kesalahan.');
+    } finally {
+      setSendingReset(false);
+    }
+  };
 
   // Redirect if already authenticated
   React.useEffect(() => {
@@ -248,6 +279,19 @@ export default function LoginPage() {
                   leftIcon={<Lock className="w-5 h-5" />}
                 />
 
+                <div className="flex justify-end -mt-1">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setResetEmail(email);
+                      setShowResetModal(true);
+                    }}
+                    className="text-xs font-bold text-[#1565C0] hover:underline"
+                  >
+                    Lupa kata sandi?
+                  </button>
+                </div>
+
                 <Button
                   type="submit"
                   loading={loading}
@@ -337,6 +381,38 @@ export default function LoginPage() {
           </div>
         </div>
       </div>
+
+      <Modal
+        isOpen={showResetModal}
+        onClose={() => setShowResetModal(false)}
+        title="Reset Kata Sandi Petugas"
+        size="sm"
+      >
+        <form onSubmit={handleSendResetEmail} className="space-y-4">
+          <Input
+            id="reset-email-input"
+            label="Alamat Email Petugas"
+            type="email"
+            required
+            value={resetEmail}
+            onChange={(e) => setResetEmail(e.target.value)}
+            placeholder="nama@mbg.sekolah.id"
+            leftIcon={<Mail className="w-5 h-5" />}
+          />
+          <div className="flex items-center justify-end gap-2 pt-1">
+            <Button type="button" variant="secondary" onClick={() => setShowResetModal(false)}>
+              Batal
+            </Button>
+            <Button
+              type="submit"
+              loading={sendingReset}
+              className="bg-gradient-to-r from-[#082552] via-[#0D3B7A] to-[#1565C0]"
+            >
+              Kirim Tautan Reset
+            </Button>
+          </div>
+        </form>
+      </Modal>
     </div>
   );
 }

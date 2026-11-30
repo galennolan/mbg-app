@@ -33,6 +33,77 @@ export default function ManajemenPenggunaPage() {
   const [loading, setLoading] = useState(true);
   const [showModal, setShowModal] = useState(false);
   const [editingUser, setEditingUser] = useState<Pengguna | null>(null);
+  const [resetTargetUser, setResetTargetUser] = useState<Pengguna | null>(null);
+  const [resetNewPassword, setResetNewPassword] = useState('');
+  const [resettingPassword, setResettingPassword] = useState(false);
+  const [sendingResetEmail, setSendingResetEmail] = useState(false);
+
+  const handleAdminDirectResetPassword = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!resetTargetUser) return;
+    if (resetNewPassword.trim().length < 6) {
+      notify.warning('Kata Sandi Terlalu Pendek', 'Kata sandi baru minimal 6 karakter.');
+      return;
+    }
+    setResettingPassword(true);
+    try {
+      const { error } = await supabase.rpc('admin_reset_user_password', {
+        target_user_id: resetTargetUser.id,
+        new_password: resetNewPassword.trim(),
+      });
+      if (error) {
+        notify.error(
+          'Gagal Reset Kata Sandi',
+          error.message || 'Pastikan migrasi 20261130_admin_reset_password.sql sudah dijalankan di Supabase.'
+        );
+        return;
+      }
+      await logActivity(
+        'ADMIN_RESET_PASSWORD',
+        'pengguna',
+        resetTargetUser.id,
+        null,
+        { email: resetTargetUser.email, target_nama: resetTargetUser.nama },
+        user?.id || null
+      );
+      notify.success(
+        'Kata Sandi Direset',
+        `Kata sandi untuk ${resetTargetUser.nama} (${resetTargetUser.email}) berhasil diperbarui.`
+      );
+      setResetTargetUser(null);
+      setResetNewPassword('');
+    } catch (err: any) {
+      notify.error('Gagal Reset Kata Sandi', err?.message || 'Terjadi kesalahan.');
+    } finally {
+      setResettingPassword(false);
+    }
+  };
+
+  const handleAdminSendResetEmail = async () => {
+    if (!resetTargetUser?.email) return;
+    setSendingResetEmail(true);
+    try {
+      const redirectTo =
+        typeof window !== 'undefined' ? `${window.location.origin}/reset-password` : undefined;
+      const { error } = await supabase.auth.resetPasswordForEmail(resetTargetUser.email, {
+        redirectTo,
+      });
+      if (error) {
+        notify.error('Gagal Kirim Tautan Reset', error.message);
+        return;
+      }
+      notify.success(
+        'Tautan Reset Terkirim',
+        `Tautan reset kata sandi dikirim ke ${resetTargetUser.email}.`
+      );
+      setResetTargetUser(null);
+      setResetNewPassword('');
+    } catch (err: any) {
+      notify.error('Gagal Kirim Tautan Reset', err?.message || 'Terjadi kesalahan.');
+    } finally {
+      setSendingResetEmail(false);
+    }
+  };
 
   useEffect(() => {
     if (!authLoading && role !== 'super_admin') {
@@ -203,7 +274,7 @@ export default function ManajemenPenggunaPage() {
       if (authErr || !authData?.user?.id) {
         throw new Error(
           authErr?.message ||
-            'Gagal mendaftarkan user ke Supabase Auth. Pastikan Sign Up diaktifkan atau buat user lewat Supabase Auth lalu ikat ke sekolah.'
+          'Gagal mendaftarkan user ke Supabase Auth. Pastikan Sign Up diaktifkan atau buat user lewat Supabase Auth lalu ikat ke sekolah.'
         );
       }
 
@@ -271,9 +342,8 @@ export default function ManajemenPenggunaPage() {
       setUsersList((prev) =>
         prev.map((u) => (u.id === targetUser.id ? { ...u, status_aktif: nextStatus } : u))
       );
-      const msg = `Status akun ${targetUser.nama} berhasil diubah menjadi ${
-        nextStatus ? 'Aktif' : 'Nonaktif'
-      }.`;
+      const msg = `Status akun ${targetUser.nama} berhasil diubah menjadi ${nextStatus ? 'Aktif' : 'Nonaktif'
+        }.`;
       setFeedback({ type: 'success', message: msg });
       notify.info('Status Akun Diperbarui', msg);
     } catch (err: any) {
@@ -377,17 +447,16 @@ export default function ManajemenPenggunaPage() {
                           </td>
                           <td className="py-3.5 px-4 text-sm">
                             <span
-                              className={`inline-block px-2.5 py-0.5 rounded-full font-bold text-[10px] uppercase ${
-                                u.peran === 'super_admin'
-                                  ? 'bg-amber-100 text-amber-800 border border-amber-300'
-                                  : u.peran === 'kepala_sekolah'
+                              className={`inline-block px-2.5 py-0.5 rounded-full font-bold text-[10px] uppercase ${u.peran === 'super_admin'
+                                ? 'bg-amber-100 text-amber-800 border border-amber-300'
+                                : u.peran === 'kepala_sekolah'
                                   ? 'bg-purple-100 text-purple-800 border border-purple-300'
                                   : 'bg-blue-100 text-blue-800 border border-blue-300'
-                              }`}
+                                }`}
                             >
                               {u.peran === 'guru_piket'
-                            ? 'Guru PIC MBG'
-                            : u.peran.replace('_', ' ')}
+                                ? 'Guru PIC MBG'
+                                : u.peran.replace('_', ' ')}
                             </span>
                           </td>
                           <td className="py-3.5 px-4 text-sm">
@@ -417,12 +486,23 @@ export default function ManajemenPenggunaPage() {
                               </button>
                               <button
                                 type="button"
+                                onClick={() => {
+                                  setResetTargetUser(u);
+                                  setResetNewPassword('');
+                                }}
+                                className="micro-tap p-2 text-slate-600 hover:text-amber-700 rounded-lg hover:bg-amber-50 transition"
+                                title="Reset Kata Sandi"
+                                aria-label={`Reset kata sandi ${u.nama}`}
+                              >
+                                <KeyRound className="w-4 h-4" />
+                              </button>
+                              <button
+                                type="button"
                                 onClick={() => toggleUserStatus(u)}
-                                className={`micro-tap min-h-[36px] px-3 py-1.5 rounded-xl font-semibold transition ${
-                                  u.status_aktif
-                                    ? 'bg-red-50 hover:bg-red-100 text-red-700'
-                                    : 'bg-emerald-50 hover:bg-emerald-100 text-emerald-700'
-                                }`}
+                                className={`micro-tap min-h-[36px] px-3 py-1.5 rounded-xl font-semibold transition ${u.status_aktif
+                                  ? 'bg-red-50 hover:bg-red-100 text-red-700'
+                                  : 'bg-emerald-50 hover:bg-emerald-100 text-emerald-700'
+                                  }`}
                               >
                                 {u.status_aktif ? 'Nonaktifkan' : 'Aktifkan'}
                               </button>
@@ -527,6 +607,60 @@ export default function ManajemenPenggunaPage() {
               submitting={submitting}
             />
           </form>
+        </Modal>
+
+        {/* Modal Reset Kata Sandi Petugas */}
+        <Modal
+          isOpen={!!resetTargetUser}
+          onClose={() => {
+            setResetTargetUser(null);
+            setResetNewPassword('');
+          }}
+          title={`Reset Kata Sandi • ${resetTargetUser?.nama || ''}`}
+          size="sm"
+        >
+          {resetTargetUser && (
+            <div className="space-y-4">
+              <div className="rounded-xl bg-slate-50 border border-slate-200 p-3 text-xs text-slate-700">
+                Email akun: <strong className="font-mono text-slate-900">{resetTargetUser.email}</strong>
+              </div>
+
+              <form onSubmit={handleAdminDirectResetPassword} className="space-y-4">
+                <ModalInput
+                  label="Kata Sandi Baru (Reset Langsung)"
+                  type="password"
+                  required
+                  minLength={6}
+                  value={resetNewPassword}
+                  onChange={(e) => setResetNewPassword(e.target.value)}
+                  placeholder="Minimal 6 karakter"
+                  leftIcon={<KeyRound className="w-5 h-5" />}
+                />
+                <ModalActions
+                  onCancel={() => {
+                    setResetTargetUser(null);
+                    setResetNewPassword('');
+                  }}
+                  submitLabel="Simpan Kata Sandi Baru"
+                  submitting={resettingPassword}
+                />
+              </form>
+
+              <div className="pt-3 border-t border-slate-200">
+                <Button
+                  type="button"
+                  variant="secondary"
+                  fullWidth
+                  size="sm"
+                  loading={sendingResetEmail}
+                  onClick={handleAdminSendResetEmail}
+                  leftIcon={<Mail className="w-4 h-4" />}
+                >
+                  Atau Kirim Tautan Reset ke Email
+                </Button>
+              </div>
+            </div>
+          )}
         </Modal>
       </div>
     </ProtectedRoute>

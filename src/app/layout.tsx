@@ -10,9 +10,9 @@ import PwaRegistrar from '@/components/PwaRegistrar';
 import Sidebar from '@/components/navigation/Sidebar';
 
 export const metadata: Metadata = {
-  title: 'MBG Tracker - Sistem Monitoring Makan Bergizi Gratis',
+  title: 'Ompreng BeSI - Sistem Monitoring Makan Bergizi Gratis',
   description:
-    'Aplikasi pencatatan dan monitoring kedatangan serta penerimaan Makan Bergizi Gratis (MBG)',
+    'Ompreng BeSI: Aplikasi pencatatan dan monitoring kedatangan serta penerimaan Makan Bergizi Gratis (MBG)',
   manifest: '/manifest.webmanifest',
 };
 
@@ -60,7 +60,7 @@ export default function RootLayout({
                 </main>
                 <footer className="no-print bg-surface-card border-t border-surface-border py-4 text-center text-xs text-text-secondary transition-colors duration-200 mt-auto">
                   <div className="max-w-7xl mx-auto px-4 flex flex-col sm:flex-row items-center justify-between gap-2">
-                    <p>© 2026 Nutri Kampus Hub (MBG Tracker) • Universitas Bina Sarana Informatika.</p>
+                    <p>© 2026 Ompreng BeSI (Sistem Monitoring MBG) • Universitas Bina Sarana Informatika.</p>
                     <p className="text-text-secondary/60 font-mono">Waktu Acuan: Asia/Jakarta (WIB)</p>
                   </div>
                 </footer>

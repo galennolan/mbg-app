@@ -29,7 +29,7 @@ export default function SplashScreen({
   const [visible, setVisible] = useState(true);
   const [isExiting, setIsExiting] = useState(false);
   const [progress, setProgress] = useState(12);
-  const [statusMessage, setStatusMessage] = useState('Memuat modul Nutri Kampus...');
+  const [statusMessage, setStatusMessage] = useState('Memuat modul Ompreng BeSI...');
 
   const dismiss = useCallback(() => {
     setIsExiting(true);
@@ -117,7 +117,7 @@ export default function SplashScreen({
     <div
       role="status"
       aria-live="polite"
-      aria-label="Memuat aplikasi Nutri Kampus Hub"
+      aria-label="Memuat aplikasi Ompreng BeSI"
       className={`no-print fixed inset-0 z-[100] flex flex-col justify-between select-none overflow-hidden transition-all duration-500 ease-out ${
         isExiting
           ? 'opacity-0 scale-105 pointer-events-none'
@@ -195,11 +195,11 @@ export default function SplashScreen({
         <div className="space-y-2 max-w-sm">
           <div className="inline-flex items-center gap-1.5 rounded-full border border-cyan-400/30 bg-cyan-500/15 px-3 py-0.5 text-[11px] font-bold text-cyan-200 tracking-wide">
             <Sparkles className="h-3 w-3 text-cyan-300" />
-            <span>NUTRI KAMPUS HUB</span>
+            <span>OMPRENG BESI</span>
           </div>
 
           <h1 className="text-2xl sm:text-3xl font-black tracking-tight text-white drop-shadow-sm">
-            MBG Tracker Mobile
+            Ompreng <span className="text-sky-300">BeSI</span>
           </h1>
 
           <p className="text-xs sm:text-sm text-sky-200/80 leading-relaxed font-normal">

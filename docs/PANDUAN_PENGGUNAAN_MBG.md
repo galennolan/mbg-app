@@ -1,12 +1,12 @@
-# Panduan Penggunaan Aplikasi Nutri Kampus (MBG)
+# Panduan Penggunaan Aplikasi Ompreng BeSI (Sistem Monitoring MBG)
 
-Dokumen ini berisi panduan operasional aplikasi **Nutri Kampus Operational Hub** untuk pencatatan, pemantauan, dan pelaporan program **Makan Bergizi Gratis (MBG)** di lingkungan sekolah. Panduan ini disusun khusus untuk tiga peran pengguna: **Siswa (termasuk Perwakilan Kelas)**, **Guru (Guru PIC MBG / Guru Piket)**, dan **Kepala Sekolah**.
+Dokumen ini berisi panduan operasional aplikasi **Ompreng BeSI (Sistem Monitoring MBG)** untuk pencatatan, pemantauan, dan pelaporan program **Makan Bergizi Gratis (MBG)** di lingkungan sekolah. Panduan ini disusun khusus untuk tiga peran pengguna: **Siswa (termasuk Perwakilan Kelas)**, **Guru (Guru PIC MBG / Guru Piket)**, dan **Kepala Sekolah**.
 
 ---
 
 ## Bab 1: Pengenalan Aplikasi dan Peta Akses Menu
 
-Aplikasi Nutri Kampus mencatat seluruh alur harian distribusi MBG, mulai dari kedatangan paket dari mitra SPPG, pemeriksaan kualitas pangan, klaim porsi oleh siswa atau perwakilan kelas, pemantauan real-time, hingga rekapitulasi laporan untuk cetak PDF dan ekspor Excel/CSV.
+Aplikasi Ompreng BeSI mencatat seluruh alur harian distribusi MBG, mulai dari kedatangan paket dari mitra SPPG, pemeriksaan kualitas pangan, klaim porsi oleh siswa atau perwakilan kelas, pemantauan real-time, hingga rekapitulasi laporan untuk cetak PDF dan ekspor Excel/CSV.
 
 ### Alur Operasional Harian MBG
 

@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server';
 import type { NextRequest } from 'next/server';
 
-const PUBLIC_PATHS = ['/', '/login', '/login-siswa', '/manifest.webmanifest', '/sw.js'];
+const PUBLIC_PATHS = ['/', '/login', '/login-siswa', '/reset-password', '/manifest.webmanifest', '/sw.js'];
 
 const ROLE_ROUTE_RULES: Array<{
   prefix: string;
