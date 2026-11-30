@@ -216,7 +216,7 @@ export default function KedatanganMBGPage() {
               setBaseOrigin(`${window.location.protocol}//${info.lanIp}${portPart}`);
             }
           })
-          .catch(() => {});
+          .catch(() => { });
       }
 
       const handleSchoolUpdate = (e: any) => {
@@ -644,10 +644,10 @@ export default function KedatanganMBGPage() {
                       inc.tingkat_keparahan === 'kritis'
                         ? 'bg-red-50 text-red-800 border-red-200'
                         : inc.tingkat_keparahan === 'tinggi'
-                        ? 'bg-orange-50 text-orange-800 border-orange-200'
-                        : inc.tingkat_keparahan === 'sedang'
-                        ? 'bg-amber-50 text-amber-800 border-amber-200'
-                        : 'bg-emerald-50 text-emerald-800 border-emerald-200';
+                          ? 'bg-orange-50 text-orange-800 border-orange-200'
+                          : inc.tingkat_keparahan === 'sedang'
+                            ? 'bg-amber-50 text-amber-800 border-amber-200'
+                            : 'bg-emerald-50 text-emerald-800 border-emerald-200';
 
                     const statusLabels: Record<string, string> = {
                       menunggu: 'Menunggu',
@@ -810,7 +810,7 @@ export default function KedatanganMBGPage() {
                       className="mx-auto block"
                     />
                   </div>
-                  <div className="mt-3 flex items-center justify-center gap-2">
+                  <div className="mt-3 flex flex-wrap items-center justify-center gap-2">
                     <Button
                       type="button"
                       variant="secondary"
@@ -820,6 +820,17 @@ export default function KedatanganMBGPage() {
                     >
                       Perbesar QR (Layar Penuh)
                     </Button>
+                    {session.kesimpulan !== 'TOLAK_RETUR' && (
+                      <Button
+                        type="button"
+                        variant="danger"
+                        size="sm"
+                        onClick={() => setShowCloseModal(true)}
+                        leftIcon={<Lock className="w-3.5 h-3.5" />}
+                      >
+                        Tutup Sesi Distribusi
+                      </Button>
+                    )}
                   </div>
                   <p className="text-xs text-slate-600 font-mono mt-2 break-all">
                     Token: <strong>{session.master_qr_token}</strong>
@@ -875,7 +886,7 @@ export default function KedatanganMBGPage() {
                   </p>
 
                   <div className="flex items-center justify-center gap-2.5 my-2">
-                    {session.kode_pin_harian.split('').map((digit, idx) => (
+                    {(session.kode_pin_harian || '----').split('').map((digit, idx) => (
                       <div
                         key={idx}
                         className="w-12 h-14 rounded-xl bg-white border-2 border-brand-blue text-brand-navy font-black text-2xl font-mono flex items-center justify-center shadow-elev-1 animate-pop-in"

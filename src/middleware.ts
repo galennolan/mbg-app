@@ -33,7 +33,11 @@ const ROLE_ROUTE_RULES: Array<{
     },
     {
       prefix: '/kedatangan',
-      allowedRoles: ['super_admin', 'admin', 'guru_piket', 'guru'],
+      allowedRoles: ['super_admin', 'admin', 'guru_piket', 'kepala_sekolah', 'guru'],
+    },
+    {
+      prefix: '/admin/qrcode',
+      allowedRoles: ['super_admin', 'admin', 'guru_piket', 'kepala_sekolah', 'guru'],
     },
     {
       prefix: '/dashboard',

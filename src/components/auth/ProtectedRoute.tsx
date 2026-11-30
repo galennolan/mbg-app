@@ -28,14 +28,16 @@ export function ProtectedRoute({
   const effectiveRole: RbacRole | null = isStudent
     ? 'siswa'
     : user && role
-    ? role
-    : null;
+      ? role
+      : null;
 
   const isAllowed =
     !!effectiveRole &&
     (allowedRoles.includes(effectiveRole) ||
       (effectiveRole === 'admin' && allowedRoles.includes('super_admin')) ||
       (effectiveRole === 'guru' && allowedRoles.includes('guru_piket')));
+
+  const rolesKey = allowedRoles.join(',');
 
   useEffect(() => {
     if (loading) return;
@@ -50,7 +52,8 @@ export function ProtectedRoute({
     if (isStudent && !allowedRoles.includes('siswa')) {
       router.replace(redirectStudentTo);
     }
-  }, [loading, isAuthenticated, isStudent, allowedRoles, redirectStudentTo, router]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [loading, isAuthenticated, isStudent, rolesKey, redirectStudentTo, router]);
 
   if (loading) {
     return (
