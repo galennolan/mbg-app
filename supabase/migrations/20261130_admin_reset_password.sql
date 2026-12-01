@@ -14,7 +14,7 @@ returns void
 language plpgsql
 security definer
 set search_path = public, auth, extensions
-as $$
+as $$ 
 begin
   if not public.is_super_admin() then
     raise exception 'Hanya Super Admin yang dapat mereset kata sandi pengguna lain.';

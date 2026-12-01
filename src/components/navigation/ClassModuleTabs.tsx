@@ -55,11 +55,10 @@ export default function ClassModuleTabs() {
               key={tab.href}
               href={tab.href}
               aria-current={isActive ? 'page' : undefined}
-              className={`group relative flex items-center gap-3 overflow-hidden rounded-xl p-3 transition-all duration-200 micro-tap ${
-                isActive
-                  ? 'border border-sky-300/75 bg-gradient-to-br from-[#1E88E5] via-[#1565C0] to-[#0D47A1] text-white shadow-[0_8px_20px_-4px_rgba(30,136,229,0.55)] ring-1 ring-sky-300/40'
-                  : 'border border-sky-300/15 bg-gradient-to-br from-[#0B2E66]/70 to-[#0F3F8A]/50 text-sky-100 hover:border-sky-300/45 hover:from-[#124596]/85 hover:to-[#1976D2]/70 hover:text-white'
-              }`}
+              className={`group relative flex items-center gap-3 overflow-hidden rounded-xl p-3 transition-all duration-200 micro-tap ${isActive
+                ? 'border border-sky-300/75 bg-gradient-to-br from-[#1E88E5] via-[#1565C0] to-[#0D47A1] text-white shadow-[0_8px_20px_-4px_rgba(30,136,229,0.55)] ring-1 ring-sky-300/40'
+                : 'border border-sky-300/15 bg-gradient-to-br from-[#0B2E66]/70 to-[#0F3F8A]/50 text-sky-100 hover:border-sky-300/45 hover:from-[#124596]/85 hover:to-[#1976D2]/70 hover:text-white'
+                }`}
             >
               {/* Active top highlight line */}
               {isActive && (
@@ -70,11 +69,10 @@ export default function ClassModuleTabs() {
               )}
 
               <div
-                className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl transition-transform duration-200 group-hover:scale-105 ${
-                  isActive
-                    ? 'border border-sky-200/50 bg-gradient-to-tr from-[#0D47A1] via-[#1E88E5] to-[#38A3F8] text-white shadow-[0_4px_12px_rgba(56,163,248,0.45)]'
-                    : 'border border-sky-300/20 bg-gradient-to-tr from-[#0D3B7A] to-[#1565C0]/80 text-sky-200 group-hover:border-sky-300/40 group-hover:from-[#1565C0] group-hover:to-[#2998F2] group-hover:text-white'
-                }`}
+                className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl transition-transform duration-200 group-hover:scale-105 ${isActive
+                  ? 'border border-sky-200/50 bg-gradient-to-tr from-[#0D47A1] via-[#1E88E5] to-[#38A3F8] text-white shadow-[0_4px_12px_rgba(56,163,248,0.45)]'
+                  : 'border border-sky-300/20 bg-gradient-to-tr from-[#0D3B7A] to-[#1565C0]/80 text-sky-200 group-hover:border-sky-300/40 group-hover:from-[#1565C0] group-hover:to-[#2998F2] group-hover:text-white'
+                  }`}
               >
                 <Icon className="h-5 w-5" aria-hidden="true" />
               </div>
@@ -86,13 +84,12 @@ export default function ClassModuleTabs() {
                   </span>
                   {tab.badge && (
                     <span
-                      className={`hidden shrink-0 rounded-md px-2 py-0.5 text-[9px] font-extrabold uppercase tracking-wider sm:inline-block ${
-                        isActive
-                          ? 'border border-sky-200/50 bg-gradient-to-r from-sky-400/30 to-blue-300/25 text-white shadow-sm'
-                          : tab.badge === 'Operasional'
-                            ? 'border border-sky-300/35 bg-gradient-to-r from-sky-500/25 to-blue-600/25 text-sky-100'
-                            : 'border border-blue-300/30 bg-gradient-to-r from-blue-500/25 to-indigo-500/25 text-blue-100'
-                      }`}
+                      className={`hidden shrink-0 rounded-md px-2 py-0.5 text-[9px] font-extrabold uppercase tracking-wider sm:inline-block ${isActive
+                        ? 'border border-sky-200/50 bg-gradient-to-r from-sky-400/30 to-blue-300/25 text-white shadow-sm'
+                        : tab.badge === 'Operasional'
+                          ? 'border border-sky-300/35 bg-gradient-to-r from-sky-500/25 to-blue-600/25 text-sky-100'
+                          : 'border border-blue-300/30 bg-gradient-to-r from-blue-500/25 to-indigo-500/25 text-blue-100'
+                        }`}
                     >
                       {tab.badge}
                     </span>
